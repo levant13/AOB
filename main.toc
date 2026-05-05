@@ -1,0 +1,15 @@
+\babel@toc {russian}{}\relax 
+\contentsline {section}{Цель и задачи}{3}{section*.2}%
+\contentsline {section}{Среда выполнения}{4}{section*.3}%
+\contentsline {section}{Теоретические основы}{4}{section*.4}%
+\contentsline {section}{Практические задания}{5}{section*.5}%
+\contentsline {subsection}{Задание 1 — Управление объектами в CoppeliaSim}{5}{section*.6}%
+\contentsline {subsubsection}{Результаты}{6}{section*.10}%
+\contentsline {subsection}{Задание 2 — Вычисление матриц преобразования}{7}{section*.12}%
+\contentsline {subsection}{Задание 3 — Кинематика манипулятора}{11}{section*.19}%
+\contentsline {subsection}{Задание 4 — Траектория движения}{15}{section*.26}%
+\contentsline {subsection}{Задание 5 — Обнаружение коллизий}{19}{section*.32}%
+\contentsline {subsection}{Задание 6 — Программирование сенсоров}{36}{section*.39}%
+\contentsline {subsection}{Задание 7 — Взаимодействие с внешним окружением}{49}{section*.45}%
+\contentsline {subsection}{Задание 8 — Оптимизация и отладка}{53}{section*.51}%
+\contentsline {section}{Выводы}{58}{section*.57}%

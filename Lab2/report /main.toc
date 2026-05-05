@@ -1,0 +1,25 @@
+\babel@toc {russian}{}\relax 
+\contentsline {section}{Постановка задачи}{4}{section*.3}%
+\contentsline {subsection}{Модель движения}{4}{section*.4}%
+\contentsline {subsection}{Модель измерений}{5}{section*.5}%
+\contentsline {section}{Расширенный фильтр Калмана}{5}{section*.6}%
+\contentsline {subsection}{Этап предсказания}{5}{section*.7}%
+\contentsline {subsection}{Этап коррекции}{6}{section*.8}%
+\contentsline {section}{Реализация в коде}{7}{section*.9}%
+\contentsline {subsection}{Получение истинной позиции}{7}{section*.10}%
+\contentsline {subsection}{Скорости колёс}{7}{section*.11}%
+\contentsline {subsection}{Вычисление $v$ и $\omega $}{7}{section*.12}%
+\contentsline {subsection}{Добавление шума}{7}{section*.13}%
+\contentsline {subsection}{Модель измерений (код)}{8}{section*.14}%
+\contentsline {subsection}{Шаги EKF в коде}{8}{section*.15}%
+\contentsline {section}{Экспериментальные условия}{10}{section*.18}%
+\contentsline {section}{Результаты моделирования}{10}{section*.19}%
+\contentsline {section}{Описание сцены в CoppeliaSim и параметры эксперимента}{10}{section*.20}%
+\contentsline {subsection}{Мобильный робот}{10}{section*.21}%
+\contentsline {subsection}{Маячки}{11}{section*.22}%
+\contentsline {section}{Результаты эксперимента}{12}{section*.25}%
+\contentsline {subsection}{Траектории}{13}{section*.26}%
+\contentsline {subsection}{Ошибка позиции: EKF vs Одометрия}{15}{section*.30}%
+\contentsline {subsection}{Ковариации}{17}{section*.34}%
+\contentsline {subsection}{NIS и NEES}{19}{section*.36}%
+\contentsline {section}{Выводы}{20}{section*.40}%

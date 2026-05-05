@@ -1,0 +1,130 @@
+\section*{Заключение}
+\addcontentsline{toc}{section}{Заключение}
+
+В ходе выполнения лабораторной работы была разработана и исследована система визуальной локализации мобильного робота по контрастной направляющей линии в среде моделирования CoppeliaSim.
+
+Реализованный алгоритм включает полный цикл обработки данных: от получения изображения с виртуальной камеры до вычисления положения робота относительно линии в виде расстояния и угла отклонения. Для обработки изображений были использованы методы перевода в градации серого, сглаживания, детектирования границ и аппроксимации линии.
+
+Проведённые эксперименты показали, что предложенный подход обеспечивает высокую точность и устойчивость работы в условиях моделирования. Линия уверенно выделяется на изображении, а ошибки оценки расстояния и угла остаются малыми во всём исследуемом диапазоне. При этом было установлено, что точность оценки расстояния зависит от корректности масштабирования, тогда как оценка угла является более устойчивой.
+
+Дополнительное применение фильтра Калмана позволило значительно снизить влияние шумов и колебаний измерений, повысив плавность и стабильность выходных данных. Это делает алгоритм пригодным для использования в задачах управления движением мобильного робота.
+
+Вместе с тем, метод имеет ряд ограничений, связанных с зависимостью от условий наблюдения, таких как освещение, контраст сцены и параметры камеры. Для повышения надёжности работы в более сложных условиях перспективным является применение робастных методов обработки, например RANSAC, а также объединение визуальной информации с данными одометрии.
+
+\newpage 
+
+\section*{Исходный код}
+\addcontentsline{toc}{section}{Исходный код}
+
+\begin{lstlisting}[caption={Получение изображения с Vision Sensor}]
+def get_vision_image(sim, vision_sensor):
+    # Get image from Vision Sensor using Remote API
+
+    try:
+        sim.handleVisionSensor(vision_sensor)
+    except Exception:
+        pass
+
+    raw_img, resolution = sim.getVisionSensorImg(vision_sensor)
+    width, height = int(resolution[0]), int(resolution[1])
+
+    flat = np.frombuffer(raw_img, dtype=np.uint8)
+    image_rgb = flat.reshape((height, width, 3))
+
+    # Flip vertically if required
+    image_rgb = cv2.flip(image_rgb, 0)
+
+    # Convert to OpenCV BGR format
+    image_bgr = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2BGR)
+
+    return image_bgr
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Предобработка изображения}]
+def preprocess(image_bgr):
+    # Convert to grayscale
+    gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
+
+    # Apply Gaussian blur
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    # Detect edges using Canny
+    edges = cv2.Canny(blur, 50, 150)
+
+    return edges
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Обнаружение линии методом Хафа}]
+def detect_line(edges):
+    # Detect line segments using Hough Transform
+    lines = cv2.HoughLinesP(
+        edges, 1, np.pi/180,
+        threshold=50,
+        minLineLength=50,
+        maxLineGap=10
+    )
+
+    return lines
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Аппроксимация линии методом наименьших квадратов}]
+def fit_line(points):
+    # Fit a single line using cv2.fitLine
+    line = cv2.fitLine(points, cv2.DIST_L2, 0, 0.01, 0.01)
+
+    vx, vy, x0, y0 = line.flatten()
+
+    # Convert to ax + by + c = 0
+    a = -vy
+    b = vx
+    c = vy * x0 - vx * y0
+
+    return a, b, c
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Вычисление расстояния и угла}]
+def compute_metrics(a, b, c, cx, cy):
+    # Compute distance from point to line
+    d = abs(a * cx + b * cy + c) / np.sqrt(a**2 + b**2)
+
+    # Compute line angle
+    angle = np.arctan2(-a, b)
+    angle_deg = np.degrees(angle)
+
+    return d, angle_deg
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сглаживание измерений методом EMA}]
+class EMAFilter:
+    def __init__(self, alpha=0.3):
+        self.alpha = alpha
+        self.value = None
+
+    def update(self, measurement):
+        # Apply exponential smoothing
+        if self.value is None:
+            self.value = measurement
+        else:
+            self.value = (
+                self.alpha * measurement +
+                (1 - self.alpha) * self.value
+            )
+
+        return self.value
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Основной алгоритм обработки}]
+image = get_vision_image(sim, sensor)
+
+edges = preprocess(image)
+lines = detect_line(edges)
+
+points = collect_line_points(lines)
+a, b, c = fit_line(points)
+
+cx, cy = image.shape[1]//2, image.shape[0]//2
+
+distance, angle = compute_metrics(a, b, c, cx, cy)
+
+filtered_distance = filter.update(distance)
+\end{lstlisting}

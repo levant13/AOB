@@ -1,0 +1,19 @@
+\babel@toc {russian}{}\relax 
+\contentsline {section}{Цель и задачи}{3}{section*.2}%
+\contentsline {section}{Используемые средства}{3}{section*.3}%
+\contentsline {section}{Описание сцены моделирования}{4}{section*.4}%
+\contentsline {section}{Общая схема алгоритма}{5}{section*.7}%
+\contentsline {subsection}{Получение кадра}{5}{section*.8}%
+\contentsline {subsection}{Предобработка изображения}{6}{section*.9}%
+\contentsline {subsection}{Выделение линии}{6}{section*.10}%
+\contentsline {subsection}{Оценка угла и расстояния}{6}{section*.11}%
+\contentsline {section}{План эксперимента}{7}{section*.13}%
+\contentsline {subsection}{Эксперимент 1: изменение поперечного смещения}{7}{section*.14}%
+\contentsline {subsection}{Эксперимент 2: изменение угла ориентации}{8}{section*.15}%
+\contentsline {subsection}{Эксперимент 3: сглаживание оценок}{8}{section*.16}%
+\contentsline {section}{Результаты измерения расстояния}{9}{section*.17}%
+\contentsline {section}{Результаты измерения угла}{10}{section*.20}%
+\contentsline {section}{Сглаживание измерений}{11}{section*.23}%
+\contentsline {section}{Анализ полученных результатов}{12}{section*.26}%
+\contentsline {section}{Заключение}{13}{section*.27}%
+\contentsline {section}{Исходный код}{15}{section*.28}%

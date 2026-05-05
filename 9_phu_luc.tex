@@ -1,0 +1,216 @@
+\section*{Phụ lục A: Code đầy đủ}
+\addcontentsline{toc}{section}{Phụ lục A: Code đầy đủ}
+
+\subsection{Script Lua chính}
+
+\begin{verbatim}
+-- Chương trình chính CoppeliaSim
+-- Tác giả: [Tên học sinh]
+-- Ngày: 27/03/2026
+
+function sysCall_init()
+    -- Khởi tạo
+    robotHandle = sim.getObject('.')
+    targetHandle = sim.getObject('./Target')
+    
+    -- Biến toàn cục
+    simTime = 0
+    position = {}
+    velocity = {}
+    
+    print("[INIT] Khởi động script thành công")
+end
+
+function sysCall_actuation()
+    -- Lấy thời gian mô phỏng
+    simTime = sim.getSimulationTime()
+    
+    -- Lấy vị trí hiện tại
+    position = sim.getObjectPosition(robotHandle, -1)
+    
+    -- Thực hiện logic điều khiển
+    if simTime < 5 then
+        -- Di chuyển đến vị trí 1
+        newPos = {0.5, 0.3, 1.0}
+        sim.setObjectPosition(robotHandle, -1, newPos)
+    else
+        -- Di chuyển đến vị trí 2
+        newPos = {-0.5, -0.3, 1.0}
+        sim.setObjectPosition(robotHandle, -1, newPos)
+    end
+    
+    -- In thông tin
+    if math.fmod(sim.getSimulationTime(), 1) < 0.01 then
+        print(string.format("[%.2f s] Vị trí: [%.3f, %.3f, %.3f]", 
+            simTime, position[1], position[2], position[3]))
+    end
+end
+
+function sysCall_sensing()
+    -- Đọc cảm biến
+end
+
+function sysCall_cleanup()
+    -- Dọn dẹp khi kết thúc
+    print("[CLEANUP] Script kết thúc")
+end
+\end{verbatim}
+
+\subsection{Script Python (nếu sử dụng)}
+
+\begin{verbatim}
+import coppeliasim_zmqremoteapi as zmq
+import time
+
+# Kết nối đến CoppeliaSim
+client = zmq.RemoteAPIClient()
+sim = client.require('sim')
+
+# Khởi tạo
+def initialize():
+    sim.startSimulation()
+    print("[INIT] Bắt đầu mô phỏng")
+
+# Vòng lặp chính
+def main_loop():
+    time_step = 0.05
+    
+    try:
+        while sim.getSimulationState() != sim.simulation_stopped:
+            sim_time = sim.getSimulationTime()
+            
+            # Lấy handle object
+            robot = sim.getObject('/robot')
+            target = sim.getObject('/target')
+            
+            # Lấy vị trí
+            pos = sim.getObjectPosition(robot, -1)
+            
+            print(f"[{sim_time:.2f}s] Position: {pos}")
+            
+            time.sleep(time_step)
+    
+    except KeyboardInterrupt:
+        print("[INFO] Dừng mô phỏng")
+    finally:
+        sim.stopSimulation()
+
+if __name__ == "__main__":
+    initialize()
+    main_loop()
+\end{verbatim}
+
+\section{Phụ lục B: File cấu hình}
+
+\subsection{Scene settings (.ttt)}
+
+Các cài đặt scene CoppeliaSim:
+
+\begin{itemize}
+    \item \textbf{Simulation}: Step size = 0.01s, Gravity = [0, 0, -9.81]
+    \item \textbf{Robot}: Model = UR10, Mass = 50kg
+    \item \textbf{Workspace}: X = [-1, 1], Y = [-1, 1], Z = [0, 2]
+\end{itemize}
+
+\subsection{Package files}
+
+Danh sách file cần chuẩn bị:
+
+\begin{table}[!ht]
+    \centering
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{File} & \textbf{Loại} & \textbf{Mô tả} \\
+        \hline
+        scene.ttt & Scene & Scene chính CoppeliaSim \\
+        \hline
+        main.py & Script & Script Python chính \\
+        \hline
+        robot\_model.urdf & URDF & Model robot \\
+        \hline
+        config.json & Config & File cấu hình \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Phụ lục C: Hướng dẫn cài đặt}
+
+\subsection{Cài đặt CoppeliaSim}
+
+\begin{enumerate}
+    \item Download CoppeliaSim từ \url{https://www.coppeliarobotics.com/}
+    \item Giải nén vào thư mục
+    \item Chạy \texttt{./coppeliaSim.sh}
+\end{enumerate}
+
+\subsection{Cài đặt Python API}
+
+\begin{verbatim}
+pip install coppeliasim-zmqremoteapi
+\end{verbatim}
+
+\subsection{Chạy scene đầu tiên}
+
+\begin{enumerate}
+    \item Mở CoppeliaSim
+    \item File → Open → Chọn scene.ttt
+    \item Nhấp nút Play để bắt đầu mô phỏng
+    \item Script sẽ tự chạy từ scene
+\end{enumerate}
+
+\section{Phụ lục D: Tài liệu tham khảo}
+
+\subsection{Sách tham khảo}
+
+\begin{enumerate}
+    \item Spong, M. W., Hutchinson, S., \& Vidyasagar, M. (2006). \textit{Robot Modeling and Control}.
+    
+    \item Craig, J. J. (2009). \textit{Introduction to Robotics: Mechanics and Control} (3rd ed.).
+    
+    \item Thrun, S., Burgard, W., \& Fox, D. (2005). \textit{Probabilistic Robotics}.
+\end{enumerate}
+
+\subsection{Link hữu ích}
+
+\begin{itemize}
+    \item CoppeliaSim Official: \url{https://www.coppeliarobotics.com/}
+    \item CoppeliaSim Forum: \url{https://forum.coppeliarobotics.com/}
+    \item ROS Wiki: \url{https://wiki.ros.org/}
+    \item Python Robotics: \url{https://github.com/AtsushiSakai/PythonRobotics}
+\end{itemize}
+
+\subsection{Công thức toán học cơ bản}
+
+\subsubsection{Ma trận xoay (Rotation Matrix)}
+
+\[ R_x(\theta) = \begin{pmatrix}
+1 & 0 & 0 \\
+0 & \cos\theta & -\sin\theta \\
+0 & \sin\theta & \cos\theta
+\end{pmatrix} \]
+
+\[ R_y(\phi) = \begin{pmatrix}
+\cos\phi & 0 & \sin\phi \\
+0 & 1 & 0 \\
+-\sin\phi & 0 & \cos\phi
+\end{pmatrix} \]
+
+\[ R_z(\psi) = \begin{pmatrix}
+\cos\psi & -\sin\psi & 0 \\
+\sin\psi & \cos\psi & 0 \\
+0 & 0 & 1
+\end{pmatrix} \]
+
+\subsubsection{Quaternion}
+
+Quaternion $q = (q_0, q_1, q_2, q_3)$ có tính chất:
+
+\[ \| q \| = \sqrt{q_0^2 + q_1^2 + q_2^2 + q_3^2} = 1 \]
+
+Chuyển từ quaternion sang Euler angles:
+
+\[ \text{roll} = \text{atan2}(2(q_0q_1 + q_2q_3), 1 - 2(q_1^2 + q_2^2)) \]
+
+\[ \text{pitch} = \text{asin}(2(q_0q_2 - q_3q_1)) \]
+
+\[ \text{yaw} = \text{atan2}(2(q_0q_3 + q_1q_2), 1 - 2(q_2^2 + q_3^2)) \]

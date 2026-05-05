@@ -1,0 +1,274 @@
+\section*{Постановка задачи}
+\addcontentsline{toc}{section}{Постановка задачи}
+
+
+Целью работы является оценка положения дифференциального мобильного робота в плоскости с использованием расширенного фильтра Калмана (EKF). Состояние робота задаётся вектором:
+\[
+	x = [x, y, \theta]^T
+\]
+
+Робот получает управляющие воздействия в виде линейной и угловой скоростей, а также измеряет расстояние и угол до стационарных маячков (beacon). Из-за наличия шумов требуется использовать EKF для получения более точной оценки положения.
+
+\subsection*{Модель движения}
+\addcontentsline{toc}{subsection}{Модель движения}
+
+Модель движения описывает изменение состояния робота во времени под воздействием управляющих сигналов. Состояние робота задаётся вектором:
+\[
+x = [x, y, \theta]^T
+\]
+
+Управление задаётся:
+\[
+u = [v, \omega]
+\]
+
+Дискретная модель движения:
+
+\[
+x' = x + \frac{v}{\omega} \left( \sin(\theta + \omega dt) - \sin(\theta) \right)
+\]
+
+\[
+y' = y - \frac{v}{\omega} \left( \cos(\theta + \omega dt) - \cos(\theta) \right)
+\]
+
+\[
+\theta' = \theta + \omega dt
+\]
+
+При $\omega \approx 0$:
+
+\[
+x' = x + v dt \cos\theta,\quad y' = y + v dt \sin\theta
+\]
+
+Данная модель позволяет предсказать новое положение робота на основе предыдущего состояния и управляющих воздействий.
+
+Если угловая скорость отлична от нуля, робот движется по дуге окружности. В случае, когда $\omega \approx 0$, движение можно считать прямолинейным.
+
+Таким образом, модель движения используется на этапе предсказания (predict) в расширенном фильтре Калмана.
+
+\subsection*{Модель измерений}
+\addcontentsline{toc}{subsection}{Модель измерений}
+
+Модель измерений описывает связь между состоянием робота и наблюдаемыми величинами, получаемыми от датчиков.
+
+Для каждого маячка с координатами $(x_b, y_b)$:
+
+\[
+r = \sqrt{(x_b - x)^2 + (y_b - y)^2}
+\]
+
+\[
+\phi = \arctan2(y_b - y, x_b - x) - \theta
+\]
+
+Здесь $r$ обозначает расстояние от робота до маячка, а $\phi$ — угол между направлением движения робота и направлением на маячок.
+
+Измерения содержат шум, обусловленный неточностями сенсоров и внешними факторами. Поэтому полученные значения используются в фильтре Калмана для корректировки оценки состояния.
+
+Таким образом, модель измерений применяется на этапе коррекции (update) расширенного фильтра Калмана.
+\section*{Расширенный фильтр Калмана}
+\addcontentsline{toc}{section}{Расширенный фильтр Калмана}
+
+Расширенный фильтр Калмана (EKF) применяется для оценки состояния нелинейных динамических систем. В данной работе он используется для определения положения мобильного робота на основе модели движения и измерений с шумом.
+
+Фильтр включает два основных этапа: предсказание и коррекцию.
+
+\subsection*{Этап предсказания}
+\addcontentsline{toc}{subsection}{Этап предсказания}
+
+На этапе предсказания используется модель движения для вычисления априорной оценки состояния и ковариации:
+
+\begin{align}
+\mu_{k|k-1} &= f(\mu_{k-1}, u_k) \\
+P_{k|k-1} &= F_x P_{k-1} F_x^T + F_u Q F_u^T
+\end{align}
+
+Здесь:
+\begin{itemize}
+    \item $\mu$ — вектор состояния робота,
+    \item $P$ — матрица ковариации, характеризующая неопределённость,
+    \item $f(\cdot)$ — нелинейная функция движения,
+    \item $F_x$ и $F_u$ — якобианы по состоянию и управлению,
+    \item $Q$ — ковариация шума управления.
+\end{itemize}
+
+Данный этап позволяет получить прогноз положения робота на следующий момент времени.
+
+\subsection*{Этап коррекции}
+\addcontentsline{toc}{subsection}{Этап коррекции}
+
+На этапе коррекции используются измерения для уточнения оценки:
+
+\begin{align}
+y_k &= z_k - h(\mu_{k|k-1}) \\
+S_k &= H_k P_{k|k-1} H_k^T + R \\
+K_k &= P_{k|k-1} H_k^T S_k^{-1} \\
+\mu_k &= \mu_{k|k-1} + K_k y_k \\
+P_k &= (I - K_k H_k) P_{k|k-1}
+\end{align}
+
+Где:
+\begin{itemize}
+    \item $z_k$ — вектор измерений,
+    \item $h(\cdot)$ — функция измерений,
+    \item $H_k$ — якобиан измерений,
+    \item $R$ — ковариация шума измерений,
+    \item $y_k$ — инновация,
+    \item $K_k$ — коэффициент Калмана.
+\end{itemize}
+
+На этом этапе априорная оценка корректируется с учётом новых измерений, что позволяет уменьшить накопленную ошибку.
+
+В результате объединяются данные модели движения и сенсоров, обеспечивая более точное определение положения робота.
+
+\section*{Реализация в коде}
+\addcontentsline{toc}{section}{Реализация в коде}
+
+\subsection*{Получение истинной позиции}
+\addcontentsline{toc}{subsection}{Получение истинной позиции}
+
+\begin{lstlisting}[style=pythonStyle]
+def get_ground_truth(self):
+    pos = self.sim.getObjectPosition(self.robot_handle, -1)
+    ori = self.sim.getObjectOrientation(self.robot_handle, -1)
+    return pos[0], pos[1], ori[2]
+\end{lstlisting}
+
+\subsection*{Скорости колёс}
+\addcontentsline{toc}{subsection}{Скорости колёс}
+
+\begin{lstlisting}[style=pythonStyle]
+def get_wheel_velocities(self):
+    wl = self.sim.getJointVelocity(self.left_handle)
+    wr = self.sim.getJointVelocity(self.right_handle)
+    return wl, wr
+\end{lstlisting}
+
+\subsection*{Вычисление $v$ и $\omega$}
+\addcontentsline{toc}{subsection}{Вычисление $v$ и $\omega$}
+
+\begin{lstlisting}[style=pythonStyle]
+def compute_vw(wl, wr, r, L):
+    v = r * (wl + wr) / 2.0
+    w = r * (wr - wl) / L
+    return v, w
+\end{lstlisting}
+
+\subsection*{Добавление шума}
+\addcontentsline{toc}{subsection}{Добавление шума}
+
+\begin{lstlisting}[style=pythonStyle]
+def set_motors(self, wl_cmd, wr_cmd, add_noise=True):
+    if add_noise:
+        wl = wl_cmd + random.gauss(0.0, NOISE_STD_WL)  # sigma = 0.05 rad/s
+        wr = wr_cmd + random.gauss(0.0, NOISE_STD_WR)  # sigma = 0.05 rad/s
+    else:
+        wl, wr = wl_cmd, wr_cmd
+    self.sim.setJointTargetVelocity(self.left_handle,  wl)
+    self.sim.setJointTargetVelocity(self.right_handle, wr)
+    return wl, wr  
+\end{lstlisting}
+
+\subsection*{Модель измерений}
+\addcontentsline{toc}{subsection}{Модель измерений (код)}
+
+\begin{lstlisting}[style=pythonStyle]
+def get_noisy_measurement(self, beacon: dict) -> np.ndarray:
+    # Get ground truth robot pose
+    x, y, theta = self.get_ground_truth()
+
+    # Compute true relative position to the beacon
+    dx = beacon["x"] - x
+    dy = beacon["y"] - y
+
+    # True range and bearing
+    d = math.sqrt(dx**2 + dy**2)
+    phi = math.atan2(dy, dx) - theta
+
+    # Normalize angle to [-pi, pi]
+    phi = math.atan2(math.sin(phi), math.cos(phi))
+
+    # Add Gaussian noise to simulate sensor uncertainty
+    d_noisy = d + random.gauss(0.0, MEAS_STD_RANGE)       # e.g., sigma_range = 0.2 m
+    phi_noisy = phi + random.gauss(0.0, MEAS_STD_BEARING) # e.g., sigma_bearing = 0.05 rad
+
+    # Normalize noisy angle
+    phi_noisy = math.atan2(math.sin(phi_noisy), math.cos(phi_noisy))
+
+    # Return measurement vector z = [range, bearing]
+    return np.array([d_noisy, phi_noisy])
+\end{lstlisting}
+
+\subsection*{Шаги EKF в коде}
+\addcontentsline{toc}{subsection}{Шаги EKF в коде}
+
+\subsubsection*{Predict}
+
+\begin{lstlisting}[style=pythonStyle]
+def predict(self, wl, wr, dt):
+    # Current state estimate
+    x, y, theta = self.mu
+
+    # Convert wheel velocities to linear and angular velocity
+    v, w = compute_vw(wl, wr)
+
+    # Differential drive motion model
+    if abs(w) > 1e-6:  # Robot is turning
+        rt = v / w
+        dth = w * dt
+        x_new = x + rt * (-sin(theta) + sin(theta + dth))
+        y_new = y + rt * ( cos(theta) - cos(theta + dth))
+        theta_new = theta + dth
+    else:  # Straight motion
+        x_new = x + v * dt * cos(theta)
+        y_new = y + v * dt * sin(theta)
+        theta_new = theta
+
+    # Update covariance:
+    # P = Fx * P * Fx^T + Fu * Q * Fu^T
+    self.mu = [x_new, y_new, theta_new]
+    self.P = Fx @ self.P @ Fx.T + Fu @ Q_CTRL @ Fu.T
+\end{lstlisting}
+
+\subsubsection*{Update}
+\begin{lstlisting}[style=pythonStyle]
+def update(self, z_real, beacon):
+    # Predicted measurement
+    z_hat = self.compute_measurement_prediction(beacon)
+
+    # Measurement Jacobian
+    H = self.compute_jacobian_H(beacon)
+
+    # Innovation covariance
+    S = H @ self.P @ H.T + self.R
+
+    # Kalman gain
+    K = self.P @ H.T @ np.linalg.inv(S)
+
+    # Innovation (measurement residual)
+    y = z_real - z_hat
+    y[1] = math.atan2(math.sin(y[1]), math.cos(y[1]))  # normalize bearing error
+
+    # Update state estimate
+    self.mu = self.mu + K @ y
+    self.mu[2] = math.atan2(math.sin(self.mu[2]), math.cos(self.mu[2]))
+
+    # Update covariance (Joseph form)
+    I = np.eye(3)
+    self.P = (I - K @ H) @ self.P @ (I - K @ H).T + K @ self.R @ K.T
+\end{lstlisting}
+
+\section*{Экспериментальные условия}
+\addcontentsline{toc}{section}{Экспериментальные условия}
+
+Робот моделируется в среде CoppeliaSim. Используются несколько маячков с известными координатами. Параметры шума:
+
+\[
+	Q = \text{diag}(\sigma_v^2, \sigma_\omega^2)
+\]
+
+\[
+	R = \text{diag}(\sigma_r^2, \sigma_\phi^2)
+\]

@@ -1,0 +1,166 @@
+\section*{Результаты эксперимента}
+\addcontentsline{toc}{section}{Результаты эксперимента}
+
+В данном разделе представлены результаты локализации мобильного робота с использованием расширенного фильтра Калмана (EKF). Для оценки влияния ковариационных матриц шума были рассмотрены три конфигурации: сбалансированный случай $Q \approx R$, случай $Q > R$ и случай $Q < R$. Во всех экспериментах использовались одна и та же траектория движения, одинаковые начальные условия и одинаковая схема измерений по маякам, поэтому различия в результатах определяются только выбором матриц $Q$ и $R$.
+
+Параметры шумов для трех экспериментов были заданы следующим образом:
+
+\begin{equation}
+Q_1 = \mathrm{diag}(0.0025,\; 0.0025,\; 0.002742), \quad
+R_1 = \mathrm{diag}(0.0025,\; 0.002742)
+\end{equation}
+
+\begin{equation}
+Q_2 = \mathrm{diag}(0.04,\; 0.04,\; 0.03046), \quad
+R_2 = \mathrm{diag}(0.0004,\; 0.0003046)
+\end{equation}
+
+\begin{equation}
+Q_3 = \mathrm{diag}(0.0001,\; 0.0001,\; 7.615 \times 10^{-5}), \quad
+R_3 = \mathrm{diag}(0.16,\; 0.06854)
+\end{equation}
+ 
+\newpage
+
+\subsection*{Траектории}
+\addcontentsline{toc}{subsection}{Траектории}
+
+
+На рисунках ниже показано сравнение истинной траектории, одометрии и оценки EKF для трех вариантов настройки шумов. Во всех случаях одометрия постепенно отклоняется от истинной траектории из-за накопления ошибки интегрирования движения. EKF использует измерения от маяков и поэтому лучше удерживает оценку положения вблизи ground truth, особенно в сбалансированном случае $Q \approx R$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{../Lab2/plots/qr_three_cases/case_1_q_equal_r_trajectory.png}
+\caption{Траектории ground truth, одометрии и EKF для сбалансированного случая $Q \approx R$.}
+\label{fig:q_equal_r_trajectory}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{../Lab2/plots/qr_three_cases/case_2_q_greater_r_trajectory.png}
+\caption{Траектории ground truth, одометрии и EKF для случая $Q > R$.}
+\label{fig:q_greater_r_trajectory}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{../Lab2/plots/qr_three_cases/case_3_q_less_r_trajectory.png}
+\caption{Траектории ground truth, одометрии и EKF для случая $Q < R$.}
+\label{fig:q_less_r_trajectory}
+\end{figure}
+
+При $Q > R$ фильтр сильнее доверяет измерениям, что уменьшает накопленный дрейф, но может повысить чувствительность к шуму измерений. При $Q < R$ EKF больше полагается на модель движения, поэтому коррекция по маякам становится слабее и траектория приближается к одометрической оценке.
+
+\newpage 
+
+\subsection*{Ошибка позиции: EKF vs Одометрия}
+\addcontentsline{toc}{subsection}{Ошибка позиции: EKF vs Одометрия}
+Для количественного сравнения была вычислена евклидова ошибка положения относительно ground truth:
+
+\begin{equation}
+e_p(t) = \sqrt{(x_{gt}(t) - x_{est}(t))^2 + (y_{gt}(t) - y_{est}(t))^2}
+\end{equation}
+
+Одометрия используется как базовый метод, не зависящий от выбора $Q$ и $R$, поэтому ее RMSE остается одинаковым во всех экспериментах. EKF во всех трех случаях показывает меньшую ошибку, чем одометрия, однако качество оценки существенно зависит от соотношения между процессным и измерительным шумом. Наиболее точный результат получен при сбалансированной настройке $Q \approx R$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/case_1_q_equal_r_error.png}
+\caption{Ошибка позиции EKF и одометрии во времени для случая $Q \approx R$.}
+\label{fig:q_equal_r_error}
+\end{figure}
+
+\begin{equation}
+\mathrm{RMSE}_{EKF} = 0.0733 \text{ m}, \quad
+\mathrm{RMSE}_{Odometry} = 0.3498 \text{ m}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/case_2_q_greater_r_error.png}
+\caption{Ошибка позиции EKF и одометрии во времени для случая $Q > R$.}
+\label{fig:q_greater_r_error}
+\end{figure}
+
+\begin{equation}
+\mathrm{RMSE}_{EKF} = 0.1031 \text{ m}, \quad
+\mathrm{RMSE}_{Odometry} = 0.3498 \text{ m}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/case_3_q_less_r_error.png}
+\caption{Ошибка позиции EKF и одометрии во времени для случая $Q < R$.}
+\label{fig:q_less_r_error}
+\end{figure}
+
+\begin{equation}
+\mathrm{RMSE}_{EKF} = 0.2688 \text{ m}, \quad
+\mathrm{RMSE}_{Odometry} = 0.3498 \text{ m}
+\end{equation}
+
+В случае $Q > R$ ошибка EKF остается значительно ниже ошибки одометрии, но становится больше, чем при $Q \approx R$. В случае $Q < R$ фильтр недостаточно активно использует измерения, поэтому ошибка возрастает и приближается к ошибке одометрии.
+
+\newpage 
+
+\subsection*{Ковариации}
+\addcontentsline{toc}{subsection}{Ковариации}
+
+Ковариационная матрица EKF характеризует внутреннюю оценку неопределенности фильтра. Для анализа были построены стандартные отклонения $\sigma_x$, $\sigma_y$ и $\sigma_\theta$, полученные из диагональных элементов матрицы $P$. Уменьшение этих величин означает рост уверенности фильтра, а увеличение соответствует росту неопределенности оценки.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/sigma_x_comparison.png}
+\vspace{0.25cm}
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/sigma_y_comparison.png}
+\vspace{0.25cm}
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/sigma_theta_comparison.png}
+\caption{Изменение стандартных отклонений EKF во времени для трех конфигураций шумов. Величины $\sigma_x$ и $\sigma_y$ выражены в метрах, а $\sigma_\theta$ выражена в градусах.}
+\label{fig:sigma_covariance_analysis}
+\end{figure}
+
+Случай $Q > R$ приводит к меньшим значениям $\sigma$, поскольку фильтр сильнее доверяет измерениям и быстрее уменьшает неопределенность. При $Q < R$ стандартные отклонения становятся больше, так как измерения считаются менее надежными и коррекция состояния выполняется слабее. Сбалансированный случай занимает промежуточное положение и обеспечивает более устойчивое поведение ковариации.
+
+\newpage
+
+\subsection*{NIS и NEES}
+\addcontentsline{toc}{subsection}{NIS и NEES}
+
+
+Для проверки статистической согласованности фильтра были использованы показатели NIS и NEES. NIS оценивает согласованность измерительного обновления для вектора $z=[r,\phi]^T$, поэтому сравнивается с порогом chi-square для 2 степеней свободы. NEES оценивает согласованность полной оценки состояния $x=[x,y,\theta]^T$ и сравнивается с порогом chi-square для 3 степеней свободы.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/nis_plot.png}
+\vspace{0.3cm}
+\includegraphics[width=0.7\textwidth]{../Lab2/plots/qr_three_cases/nees_plot.png}
+\caption{Анализ NIS и NEES для конфигураций $Q \approx R$, $Q > R$ и $Q < R$. Пунктирные линии показывают 95\% пороги chi-square для NIS с 2 степенями свободы и NEES с 3 степенями свободы.}
+\label{fig:nis_nees_consistency}
+\end{figure}
+
+Если значения NIS или NEES часто превышают теоретический порог, это указывает на статистическую несогласованность EKF и некорректно выбранные ковариации шума. В эксперименте $Q > R$ наблюдаются большие значения NIS и NEES, что связано с чрезмерным доверием к измерениям. В эксперименте $Q < R$ среднее значение NIS мало из-за большой матрицы $R$, однако высокое значение NEES показывает, что ошибка состояния описывается недостаточно корректно.
+
+\subsection*{Сводная таблица результатов}
+\label{subsec:summary_table}
+
+Итоговые значения RMSE, NIS и NEES приведены в таблице~\ref{tab:ekf_results_ru}. Значение RMSE одометрии одинаково для всех экспериментов, поскольку одометрическая оценка не использует матрицы $Q$ и $R$. Наилучший компромисс между точностью и статистической согласованностью наблюдается в случае $Q \approx R$.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Эксперимент} & \textbf{RMSE EKF} & \textbf{RMSE Одом.} & \textbf{NIS (ср.)} & \textbf{NEES (ср.)} \\
+\hline
+exp1: Q $\approx$ R & 0.0733 & 0.3498 & 3.2080 & 5.6829 \\
+\hline
+exp2: Q $>$ R & 0.1031 & 0.3498 & 16.6873 & 74.5821 \\
+\hline
+exp3: Q $<$ R & 0.2688 & 0.3498 & 0.5716 & 43.1156 \\
+\hline
+\end{tabular}
+\caption{Сравнение точности и статистической согласованности EKF при различных соотношениях шумов $Q$ и $R$.}
+\label{tab:ekf_results_ru}
+\end{table}
+
+Полученные результаты подтверждают, что EKF существенно уменьшает ошибку положения по сравнению с одометрией. Однако чрезмерное доверие только модели движения или только измерениям ухудшает согласованность фильтра. Поэтому настройка матриц $Q$ и $R$ является ключевым фактором для получения точной и устойчивой локализации.

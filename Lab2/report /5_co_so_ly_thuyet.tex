@@ -1,0 +1,51 @@
+\section*{Результаты моделирования}
+\addcontentsline{toc}{section}{Результаты моделирования}
+\subsection*{Описание сцены в CoppeliaSim и параметры эксперимента}
+\addcontentsline{toc}{section}{Описание сцены в CoppeliaSim и параметры эксперимента}
+\subsection*{Мобильный робот}
+\addcontentsline{toc}{subsection}{Мобильный робот}
+
+В данной работе используется мобильный робот Pioneer P3-DX, представляющий собой дифференциальную платформу с двумя ведущими колесами.
+
+Робот оснащён двумя независимыми приводами (левое и правое колесо), что позволяет управлять его движением с помощью линейной и угловой скоростей. Движение осуществляется за счёт изменения скоростей вращения колёс.
+
+Кинематическая модель робота описывается следующими параметрами:
+\begin{itemize}
+    \item радиус колеса $r$,
+    \item расстояние между колёсами (база) $L$.
+\end{itemize}
+
+Линейная и угловая скорости вычисляются по формулам:
+\[
+v = \frac{r(w_l + w_r)}{2}, \quad \omega = \frac{r(w_r - w_l)}{L}
+\]
+
+где $w_l$ и $w_r$ — угловые скорости левого и правого колёс соответственно.
+
+\subsection*{Маячки (координаты в мировой системе)}
+\addcontentsline{toc}{subsection}{Маячки}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Маячок} & \textbf{Handle} & \textbf{$x$ (м)} & \textbf{$y$ (м)} \\
+\hline
+BC1 & 57 & 1.0750 & -0.4250 \\
+BC2 & 58 & -1.0000 & -0.0500 \\
+BC3 & 59 & 0.6750 & 1.3250 \\
+BC4 & 60 & -0.5500 & 1.1500 \\
+\hline
+\end{tabular}
+\caption{\centering Координаты маячков в мировой системе}
+\end{table}
+
+
+
+
+\begin{figure}[thbp]
+\centering
+\includegraphics[width=1\textwidth]{/home/ryan-le-ai/AOB/Lab2/model.png}
+\caption{Модель мобильного робота Pioneer P3-DX в среде CoppeliaSim}
+\label{fig:robot_model}
+\end{figure}

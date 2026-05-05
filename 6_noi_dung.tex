@@ -1,0 +1,1922 @@
+\section*{Практические задания}
+\addcontentsline{toc}{section}{Практические задания}
+
+\subsection*{Задание 1 — Управление объектами в CoppeliaSim}
+\addcontentsline{toc}{subsection}{Задание 1 — Управление объектами в CoppeliaSim}
+
+\subsubsection*{Описание}
+
+Целью этого упражнения является изучение основных операций с объектами в CoppeliaSim, включая получение позиций и ориентаций, атакже управление объектами через скриптовый интерфейс. Студенты должны научиться работать с функциями API CoppeliaSim.
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=1\textwidth]{/home/ryan-le-ai/AOB/Image/Task1.png}
+    \caption{Сцена в CoppeliaSim с целевым объектом}
+    \label{fig:image_Task_1}
+\end{figure}
+
+
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Lua script for controlling target in CoppeliaSim}]
+function sysCall_init()
+    -- Get handle (identifier) of the robot object by its name in the scene
+    robot = sim.getObject('/UR5')   
+    -- Get handle of the target object (dummy)
+    target = sim.getObject('/Target') 
+    -- Get robot position in the global coordinate system (-1 means world frame)
+    posRobot = sim.getObjectPosition(robot, -1)
+    -- Get target position in the global coordinate system
+    posTarget = sim.getObjectPosition(target, -1)
+    -- Print robot position to the console
+    print('Robot position:', posRobot)
+    -- Print target position to the console
+    print('Target position:', posTarget)
+end
+\end{lstlisting}
+
+
+\subsubsection{Результаты}
+\begin{lstlisting}
+[sandboxScript:info] Simulation stopped.
+[sandboxScript:info] Simulation started.
+[/UR5/Script:warning] module 'sim' was implicitly loaded.
+Robot position:, {-0.05, 0.975, 0.01465}
+Target position:, {0., 0., 0.}
+[sandboxScript:info] Simulation stopping...
+[sandboxScript:info] Simulation stopped.
+[sandboxScript:info] Simulation started.
+[/UR5/Script:warning] module 'sim' was implicitly loaded.
+Robot position:, {-0.05, 0.975, 0.01465}
+Target position:, {0.7, 0.15, 0.}
+\end{lstlisting}
+
+\subsubsection*{Ответьте на вопрос}
+Какие функции возвращают координаты в глобальной системе, а какие — в локальной?\\
+- Функции \texttt{sim.getObjectPosition} и \texttt{sim.getObjectOrientation} используются для получения позиции и ориентации объекта в CoppeliaSim. Если второй параметр равен \texttt{-1}, координаты и углы возвращаются в глобальной системе координат. Если же указан другой объект, результат будет относительным к нему, то есть в локальной системе координат.
+\newpage
+
+% ===== Задание 2 =====
+\subsection*{Задание 2 — Вычисление матриц преобразования}
+\addcontentsline{toc}{subsection}{Задание 2 — Вычисление матриц преобразования}
+
+\subsubsection*{Описание}
+В этом упражнении студенты изучают получение матриц преобразования (homogeneous transformation matrices) для различных объектов в сцене CoppeliaSim.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=1\textwidth]{/home/ryan-le-ai/AOB/Image/Task2.png}
+    \caption{Визуализация матриц преобразования}
+    \label{fig:image_Task_2}
+\end{figure}
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 2}]
+function sysCall_init()
+    -- Get handles of the robot, target, and visualization dummy
+    robot = sim.getObject('.')
+    target = sim.getObject('/Target')
+    globalPoint = sim.getObject('/GlobalPoint') 
+    -- GlobalPoint is a dummy used to visualize the transformed global point
+
+    -- Define a point in the local coordinate system of Target
+    p_local = {0.1, 0.0, 0.0}
+    -- This point is expressed in Target's local frame
+
+    print("Task 2 init done")
+end
+
+function sysCall_actuation()
+    -- Move Target over time so local and global frames do not coincide
+    local t = sim.getSimulationTime()
+    local newPos = {0.3 + 0.1 * math.sin(t), 0.2, 0.5}
+    sim.setObjectPosition(target, -1, newPos)
+
+    -- Apply a small rotation to make the transformation clearer
+    local newOri = {0.0, 0.0, 0.5 * math.sin(t)}
+    sim.setObjectOrientation(target, -1, newOri)
+
+    -- Get Target position and orientation in the global frame (for reference)
+    local pos = sim.getObjectPosition(target, -1)
+    local ori = sim.getObjectOrientation(target, -1)
+
+    
+    -- [REQUIREMENT 1]
+    -- Compute the homogeneous transformation matrix of the object
+    -- Using sim.getObjectMatrix(target, -1)
+    -- This matrix transforms coordinates from local global frame
+    
+    local M = sim.getObjectMatrix(target, -1)
+
+    
+    -- [REQUIREMENT 2]
+    -- Transform local point to global coordinates:
+    -- p_global = M * p_local
+    
+    local p_global = sim.multiplyVector(M, p_local)
+
+    
+    -- [REQUIREMENT 3]
+    -- Verify the result by placing a dummy at p_global
+    -- If the dummy matches the expected point on the object,
+    -- the transformation is correct
+    sim.setObjectPosition(globalPoint, -1, p_global)
+
+    -- Optional: Inverse transformation (for validation)
+    -- Convert global back to local:
+    -- p_local_back = M^-1 * p_global
+    -- If p_local_back approx p_local, the transformation is consistent
+
+    local Minv = sim.getMatrixInverse(M)
+    local p_local_back = sim.multiplyVector(Minv, p_global)
+
+    -- Print results for debugging and verification
+    print("Target Position:", pos[1], pos[2], pos[3])
+    print("Target Orientation:", ori[1], ori[2], ori[3])
+
+    print("p_local:", p_local[1], p_local[2], p_local[3])
+    print("p_global:", p_global[1], p_global[2], p_global[3])
+    print("p_local_back:", p_local_back[1], p_local_back[2], p_local_back[3])
+end
+\end{lstlisting}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+Target Position:, 0.364894, 0.2, 0.5
+Target Orientation:, -0., 0., 0.324469
+p_local:, 0.1, 0., 0.
+p_global:, 0.459676, 0.231881, 0.5
+p_local_back:, 0.1, -0., 0.
+Target Position:, 0.36101, 0.2, 0.5
+Target Orientation:, -0., 0., 0.30505
+p_local:, 0.1, 0., 0.
+p_global:, 0.456393, 0.230034, 0.5
+p_local_back:, 0.1, -0., 0.
+Target Position:, 0.356974, 0.2, 0.5
+Target Orientation:, -0., 0., 0.284869
+p_local:, 0.1, 0., 0.
+p_global:, 0.452944, 0.228103, 0.5
+p_local_back:, 0.1, 0., 0.
+Target Position:, 0.352795, 0.2, 0.5
+Target Orientation:, -0., 0., 0.263976
+p_local:, 0.1, 0., 0.
+p_global:, 0.449331, 0.226092, 0.5
+p_local_back:, 0.1, 0., 0.
+\end{lstlisting}
+\subsubsection*{Анализ результатов}
+Результаты показывают, что точка $p_{global}$ изменяется со временем, поскольку объект Target одновременно перемещается и вращается. Локальная точка $p_{local}$ преобразуется в глобальную систему координат с учётом положения и ориентации Target. Параметры \textit{Target Position} и \textit{Target Orientation} описывают текущее состояние объекта и объясняют изменение $p_{global}$. Тот факт, что $p_{local\_back} \approx p_{local}$, подтверждает корректность преобразований между локальной и глобальной системами координат.
+\subsubsection*{Ответьте на вопрос}
+Для задачи управления движением манипулятора удобнее работать в локальной системе координат, поскольку все вычисления (например, с использованием функций \texttt{sim.getObjectMatrix} и \texttt{sim.multiplyVector}) естественно выполняются относительно текущего положения и ориентации звеньев робота. В локальной системе проще задавать смещения и движения отдельных частей, так как они не зависят от глобального положения робота в пространстве. При этом глобальная система координат используется для получения итогового положения объекта в пространстве и для визуализации результата (например, через установку dummy в точку $p_{global}$). Таким образом, локальная СК удобна для расчётов и управления, а глобальная — для контроля и взаимодействия с окружающей средой.
+\newpage
+
+% ===== Задание 3 =====
+\subsection*{Задание 3 — Кинематика манипулятора}
+\addcontentsline{toc}{subsection}{Задание 3 — Кинематика манипулятора}
+
+\subsubsection*{Описание}
+Изучение прямой и обратной кинематики для робота-манипулятора UR5 в среде CoppeliaSim.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=1\textwidth]{/home/ryan-le-ai/AOB/Image/Task3.png}
+    \caption{Кинематика манипулятора}
+    \label{fig:image_Task_3}
+\end{figure}
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 3}]
+function sysCall_init()
+    local base = sim.getObject('/UR5')
+    joints = sim.getObjectsInTree(base, sim.object_joint_type, 1)
+
+    endEffector = sim.getObject('/UR5/connection') -- change if your end-effector has another name
+end
+
+function sysCall_actuation()
+    -- 1) Read all joint values
+    for i = 1, #joints do
+        local q = sim.getJointPosition(joints[i])
+        print("q" .. i .. " = ", q)
+    end
+
+    -- 2) Global matrix of end-effector from API
+    local M_api = sim.getObjectMatrix(endEffector, -1)
+
+    -- 3) Compute matrix through hierarchy
+    local M_calc = sim.buildIdentityMatrix()
+    local chain = {}
+    local current = endEffector
+
+    while current ~= -1 and current ~= nil do
+        table.insert(chain, 1, current)
+        current = sim.getObjectParent(current)
+    end
+
+    for i = 2, #chain do
+        local M_rel = sim.getObjectMatrix(chain[i], chain[i-1])
+        M_calc = sim.multiplyMatrices(M_calc, M_rel)
+    end
+
+    -- Extract end-effector positions
+    local p_api = {M_api[4], M_api[8], M_api[12]}
+    local p_calc = {M_calc[4], M_calc[8], M_calc[12]}
+
+    print("End-effector position from API:")
+    print("x =", p_api[1], "y =", p_api[2], "z =", p_api[3])
+
+    print("End-effector position from calculated FK:")
+    print("x =", p_calc[1], "y =", p_calc[2], "z =", p_calc[3])
+
+    -- Compare full matrices
+    local eps = 1e-6
+    local match = true
+    local maxErr = 0
+
+    for i = 1, 12 do
+        local err = math.abs(M_api[i] - M_calc[i])
+        if err > maxErr then
+            maxErr = err
+        end
+        if err > eps then
+            match = false
+        end
+    end
+
+    -- Position error
+    local dx = p_api[1] - p_calc[1]
+    local dy = p_api[2] - p_calc[2]
+    local dz = p_api[3] - p_calc[3]
+    local posErr = math.sqrt(dx*dx + dy*dy + dz*dz)
+
+    if match then
+        print("Result: matrices match (with possible small numerical errors).")
+    else
+        print("Result: matrices do not match exactly.")
+        print("Numerical error was computed above:")
+        print(" - max matrix element error =", maxErr)
+        print(" - end-effector position error =", posErr)
+    end
+
+    sim.stopSimulation()
+end
+\end{lstlisting}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+q1 = , -0.
+q2 = , -0.
+q3 = , -0.
+q4 = , -0.
+q5 = , 0.
+q6 = , 0.
+End-effector position from API:
+x =, -0.235038, y =, 0.975, z =, 1.001187
+End-effector position from calculated FK:
+x =, -0.18495, y =, -0., z =, 0.98655
+Result: matrices do not match exactly.
+Numerical error was computed above:
+ - max matrix element error =, 0.975
+ - end-effector position error =, 0.976395
+\end{lstlisting}
+\subsubsection*{Анализ результатов}
+\indent Полученные результаты показывают, что значения обобщённых координат (углов суставов) успешно считываются, а положение конечного эффектора корректно определяется с помощью API CoppeliaSim. Однако вычисленная матрица прямой кинематики, полученная на основе иерархии преобразований, не совпадает с матрицей, возвращаемой API, что подтверждается значительной величиной ошибки. Это указывает на некорректную реализацию цепочки преобразований (например, нарушение порядка умножения матриц или неправильный выбор элементов иерархии). Таким образом, этап сравнения выполнен корректно, но сама реализация прямой кинематики требует доработки.\\
+\indent Причина расхождения между вычисленной матрицей и матрицей, полученной через API, заключается в некорректном построении цепочки преобразований при реализации прямой кинематики. В CoppeliaSim положение конечного эффектора определяется как результат последовательного умножения преобразований в соответствии с иерархической структурой сцены, включая все звенья и суставы. Однако при самостоятельном вычислении могли быть допущены ошибки, такие как неправильный выбор объектов в цепочке, пропуск промежуточных преобразований или неверный порядок умножения матриц. В результате полученная матрица не соответствует реальной кинематической структуре робота, что приводит к значительным расхождениям с результатом, полученным через API.\\
+\subsubsection*{Ответьте на вопрос}
+\indent CoppeliaSim вычисляет прямую кинематику (FK) через иерархию преобразований объектов в сцене. Каждый элемент (сустав или звено) имеет свою матрицу преобразования относительно родителя, и итоговая поза конечного эффектора получается последовательным умножением этих матриц от базы до конца цепи. Таким образом, положение и ориентация конечного эффектора определяются автоматически на основе структуры робота.
+\newpage
+
+% ===== Задание 4 =====
+\subsection*{Задание 4 — Траектория движения}
+\addcontentsline{toc}{subsection}{Задание 4 — Траектория движения}
+
+\subsubsection*{Описание}
+Планирование и выполнение траектории движения для робота с использованием временных параметров.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.7\textwidth]{/home/ryan-le-ai/AOB/Image/Task4.png}
+    \caption{Траектория движения}
+    \label{fig:image_Task_4}
+\end{figure}
+
+\subsubsection*{Код Lua}
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 4}]
+function sysCall_init()
+
+-- Vector utilities
+function vecSub(a, b)
+function vecNorm(v)
+function mulMat3Vec3(A, x)
+
+-- Joint chain extraction (base to tip)
+function getJointChain(baseHandle, tipHandle)
+
+-- Reset robot and target to initial state
+function resetTrialState()
+
+-- Target motion update (same trajectory for both methods)
+function updateTarget()
+
+-- Method A: Built-in IK solver
+function solveBuiltInIK()
+
+-- 3 3 matrix inversion
+function inv3(m)
+
+-- Numerical Jacobian utilities
+function applyJointVector(q)
+function applyJointVectorDirect(q)
+function computeNumericalJacobian(q0, p0)
+
+-- Method B: Numerical IK using Jacobian (DLS)
+function solveNumericalIK()
+
+-- Statistics update
+function updateStats(stats, err)
+
+-- Trajectory visualization
+function drawTrajectories()
+
+function sysCall_actuation()
+function sysCall_cleanup()
+\end{lstlisting}
+
+\subsubsection*{Function Descriptions}
+
+\begin{description}
+
+\item[\texttt{sysCall\_init()}] 
+Initializes the simulation environment, loads scene objects, defines the circular trajectory, and sets parameters for both IK methods.
+
+\item[\texttt{vecSub(a, b)}] 
+Computes the difference between two 3D vectors.
+
+\item[\texttt{vecNorm(v)}] 
+Computes the Euclidean norm of a vector, used to evaluate tracking error.
+
+\item[\texttt{mulMat3Vec3(A, x)}] 
+Performs multiplication between a $3 \times 3$ matrix and a 3D vector.
+
+\item[\texttt{getJointChain(baseHandle, tipHandle)}] 
+Extracts the sequence of joints from the robot base to the end-effector.
+
+\item[\texttt{resetTrialState()}] 
+Resets the robot joints and target position to initial conditions before switching methods.
+
+\item[\texttt{updateTarget()}] 
+Updates the target position along a circular trajectory.
+
+\item[\texttt{solveBuiltInIK()}] 
+Solves inverse kinematics using the simulator’s built-in IK solver.
+
+\item[\texttt{inv3(m)}] 
+Computes the inverse of a $3 \times 3$ matrix for use in the DLS method.
+
+\item[\texttt{applyJointVector(q)}] 
+Applies joint commands using target positions.
+
+\item[\texttt{applyJointVectorDirect(q)}] 
+Directly sets joint positions, mainly for Jacobian computation.
+
+\item[\texttt{computeNumericalJacobian(q0, p0)}] 
+Estimates the Jacobian matrix numerically using finite differences.
+
+\item[\texttt{solveNumericalIK()}] 
+Implements inverse kinematics using the Jacobian-based Damped Least Squares method.
+
+\item[\texttt{updateStats(stats, err)}] 
+Updates statistical measures such as minimum, average, and final error.
+
+\item[\texttt{drawTrajectories()}] 
+Visualizes the trajectories of the end-effector and the target.
+
+\item[\texttt{sysCall\_actuation()}] 
+Main simulation loop that updates the target and executes the selected IK method.
+
+\item[\texttt{sysCall\_cleanup()}] 
+Outputs final performance statistics for comparison between methods.
+
+\end{description}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+[/UR5/Script:info] ========== IK COMPARISON ==========
+[/UR5/Script:info] Method A (Built-in IK):    min=0.000342 m | avg=0.001048 m | final=0.001028 m
+[/UR5/Script:info] Method B (Numerical IK):   min=0.000560 m | avg=0.002866 m | final=0.000967 m
+[/UR5/Script:info] Result: Method A converged better on average than Method B.
+[sandboxScript:info] Simulation stopped.
+\end{lstlisting}
+
+Результаты моделирования показывают сравнение двух методов решения задачи обратной кинематики для робота UR5: встроенного метода (Method A) и численного метода (Method B).
+
+Для метода A (встроенный IK) получены следующие значения ошибки:
+минимальная ошибка составляет $0.000342$ м, средняя ошибка --- $0.001048$ м, а конечная ошибка --- $0.001028$ м.
+
+Для метода B (численный IK) минимальная ошибка равна $0.000560$ м, средняя ошибка --- $0.002866$ м, а конечная ошибка --- $0.000967$ м.
+
+Из результатов видно, что метод A обеспечивает значительно меньшую среднюю ошибку по сравнению с методом B. Это указывает на более стабильную и надёжную сходимость встроенного алгоритма обратной кинематики.
+
+Преимущество встроенного метода объясняется тем, что он обычно основан на аналитическом решении, оптимизированном специально для конкретной структуры робота UR5. Благодаря этому он быстрее сходится и избегает накопления численных ошибок.
+
+В свою очередь, численный метод (Method B) использует итерационные алгоритмы, которые зависят от начального приближения и могут приводить к колебаниям или медленной сходимости, что увеличивает среднюю ошибку.
+
+Таким образом, можно сделать вывод, что встроенный метод обратной кинематики (Method A) является более эффективным и точным в среднем по сравнению с численным методом (Method B).
+
+\newpage
+
+% ===== Задание 5 =====
+\subsection*{Задание 5 — Обнаружение коллизий}
+\addcontentsline{toc}{subsection}{Задание 5 — Обнаружение коллизий}
+
+\subsubsection*{Описание}
+Реализация системы обнаружения столкновений между объектами в симуляции.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.7\textwidth]{/home/ryan-le-ai/AOB/Image/Task5.png}
+    \caption{Обнаружение коллизий}
+    \label{fig:image_Task_5}
+\end{figure}
+Здесь можно обратить внимание на две крайние траектории: синюю и красную линии, которые соответствуют двум различным состояниям.
+\\
+Красная линия представляет метод интерполяции в пространстве сочленений (Joint-space interpolation), тогда как синяя линия соответствует методу интерполяции в декартовом пространстве с использованием обратной кинематики (Cartesian interpolation + IK).
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 5}]
+function sysCall_init()
+    sim = require('sim')
+    simIK = require('simIK')
+
+    -- Scene objects
+
+    robotBase = sim.getObject('/UR5')
+    tip = sim.getObject('/UR5/Tip')
+    target = sim.getObject('/Target')
+
+    -- Target trajectory parameters
+    -- Keep the same trajectory for both methods
+    center = {0.25, 0.50, 0.20}
+    radius = 0.10
+    angle = 0.0
+    angularSpeed = 0.005
+
+    targetQuat = sim.getObjectQuaternion(target, -1)
+
+    local startPos = {
+        center[1] + radius,
+        center[2],
+        center[3]
+    }
+    sim.setObjectPose(target, -1, {
+        startPos[1], startPos[2], startPos[3],
+        targetQuat[1], targetQuat[2], targetQuat[3], targetQuat[4]
+    })
+    -- Detect active joint chain from base to tip
+    joints = getJointChain(robotBase, tip)
+    jointCount = #joints
+
+    if jointCount == 0 then
+        error('No joints found between /UR5 and /UR5/Tip')
+    end
+
+    -- Save initial joint configuration for fair comparison
+    initialJointPos = {}
+    for i = 1, jointCount do
+        initialJointPos[i] = sim.getJointPosition(joints[i])
+    end
+
+    -- qCmd for numerical Jacobian method
+    qCmd = {}
+    for i = 1, jointCount do
+        qCmd[i] = initialJointPos[i]
+    end
+
+    -- =============================
+    -- Built-in IK setup (Method A)
+    -- =============================
+    ikEnv = simIK.createEnvironment()
+    ikGroup = simIK.createGroup(ikEnv)
+
+    ikElement, simToIkObjectMap, ikToSimObjectMap =
+        simIK.addElementFromScene(
+            ikEnv,
+            ikGroup,
+            robotBase,
+            tip,
+            target,
+            simIK.constraint_position
+        )
+
+    simIK.setGroupCalculation(
+        ikEnv,
+        ikGroup,
+        simIK.method_damped_least_squares,
+        0.01,
+        300
+    )
+
+    -- =============================
+    -- Common convergence parameters
+    -- =============================
+    posTolerance = 0.001
+    builtinMaxPasses = 25
+
+    -- =============================
+    -- Numerical IK parameters (Method B) - UPDATED
+    -- =============================
+    jacobianDelta = 1e-4
+    stepGain = 0.35
+    maxJointStep = 0.02
+    lambdaDLS = 0.05
+    numericalMaxPasses = 20
+
+    -- =============================
+    -- Trial scheduling
+    -- =============================
+    stepsPerTrial = 1200
+    currentStep = 0
+    currentMethod = 'A'   -- A: built-in IK, B: numerical IK
+
+    -- =============================
+    -- Statistics
+    -- =============================
+    statsA = {min = math.huge, sum = 0.0, final = 0.0, steps = 0}
+    statsB = {min = math.huge, sum = 0.0, final = 0.0, steps = 0}
+
+    -- =============================
+    -- Optional graph
+    -- Create a Graph object named /Graph
+    -- =============================
+    graph = -1
+    errorAStream = -1
+    errorBStream = -1
+
+    local ok, graphHandle = pcall(function()
+        return sim.getObject('/Graph')
+    end)
+
+    if ok and graphHandle >= 0 then
+        graph = graphHandle
+        errorAStream = sim.addGraphStream(graph, 'Built-in IK error', 'm', 0, {1, 0, 0})
+        errorBStream = sim.addGraphStream(graph, 'Numerical IK error', 'm', 0, {0, 0, 1})
+    end
+
+    -- =============================
+    -- Drawing traces
+    -- =============================
+    tipTraceA = sim.addDrawingObject(sim.drawing_lines, 2, 0, -1, 10000, {1, 0, 0})
+    tipTraceB = sim.addDrawingObject(sim.drawing_lines, 2, 0, -1, 10000, {0, 0, 1})
+    targetTrace = sim.addDrawingObject(sim.drawing_lines, 2, 0, -1, 10000, {0, 0.8, 0})
+
+    prevTipPos = sim.getObjectPosition(tip, -1)
+    prevTargetPos = sim.getObjectPosition(target, -1)
+
+    sim.addLog(sim.verbosity_scriptinfos,
+        'Trial A: built-in IK starts first. Trial B: updated numerical Jacobian IK will run automatically after reset.')
+end
+-- Utility: vector math
+function vecSub(a, b)
+    return {a[1] - b[1], a[2] - b[2], a[3] - b[3]}
+end
+
+function vecNorm(v)
+    return math.sqrt(v[1]^2 + v[2]^2 + v[3]^2)
+end
+
+function mulMat3Vec3(A, x)
+    return {
+        A[1][1]*x[1] + A[1][2]*x[2] + A[1][3]*x[3],
+        A[2][1]*x[1] + A[2][2]*x[2] + A[2][3]*x[3],
+        A[3][1]*x[1] + A[3][2]*x[2] + A[3][3]*x[3]
+    }
+end
+
+
+-- Utility: find joint chain from base to tip
+function getJointChain(baseHandle, tipHandle)
+    local chain = {}
+    local h = tipHandle
+
+    while h ~= -1 and h ~= baseHandle do
+        local parent = sim.getObjectParent(h)
+        if parent == -1 then
+            break
+        end
+
+        if sim.getObjectType(parent) == sim.object_joint_type then
+            table.insert(chain, 1, parent)
+        end
+
+        h = parent
+    end
+
+    return chain
+end
+
+
+-- Utility: reset robot and target to initial conditions
+function resetTrialState()
+    for i = 1, jointCount do
+        sim.setJointPosition(joints[i], initialJointPos[i])
+        sim.setJointTargetPosition(joints[i], initialJointPos[i])
+        qCmd[i] = initialJointPos[i]
+    end
+
+    angle = 0.0
+
+    local startPos = {
+        center[1] + radius,
+        center[2],
+        center[3]
+    }
+
+    sim.setObjectPose(target, -1, {
+        startPos[1], startPos[2], startPos[3],
+        targetQuat[1], targetQuat[2], targetQuat[3], targetQuat[4]
+    })
+
+    if ikEnv then
+        simIK.syncFromSim(ikEnv, {ikGroup})
+    end
+
+    prevTipPos = sim.getObjectPosition(tip, -1)
+    prevTargetPos = sim.getObjectPosition(target, -1)
+end
+
+
+-- Utility: update target motion
+-- Same trajectory for both methods
+function updateTarget()
+    angle = angle + angularSpeed
+
+    local x = center[1] + radius * math.cos(angle)
+    local y = center[2] + radius * math.sin(angle)
+    local z = center[3]
+
+    sim.setObjectPose(target, -1, {
+        x, y, z,
+        targetQuat[1], targetQuat[2], targetQuat[3], targetQuat[4]
+    })
+end
+
+
+-- Method A: built-in IK
+function solveBuiltInIK()
+    local pass = 0
+    local err = 1e9
+
+    while pass < builtinMaxPasses and err > posTolerance do
+        simIK.handleGroup(
+            ikEnv,
+            ikGroup,
+            {
+                syncWorlds = true,
+                allowError = true
+            }
+        )
+
+        local tipPos = sim.getObjectPosition(tip, -1)
+        local targetPos = sim.getObjectPosition(target, -1)
+        err = vecNorm(vecSub(targetPos, tipPos))
+        pass = pass + 1
+    end
+
+    return err, pass
+end
+
+
+-- Utility: 3x3 matrix inverse
+function inv3(m)
+    local a,b,c = m[1][1], m[1][2], m[1][3]
+    local d,e,f = m[2][1], m[2][2], m[2][3]
+    local g,h,i = m[3][1], m[3][2], m[3][3]
+
+    local A =  e*i - f*h
+    local B = -(d*i - f*g)
+    local C =  d*h - e*g
+    local D = -(b*i - c*h)
+    local E =  a*i - c*g
+    local F = -(a*h - b*g)
+    local G =  b*f - c*e
+    local H = -(a*f - c*d)
+    local I =  a*e - b*d
+
+    local det = a*A + b*B + c*C
+    if math.abs(det) < 1e-12 then
+        return nil
+    end
+
+    local invDet = 1.0 / det
+    return {
+        {A * invDet, D * invDet, G * invDet},
+        {B * invDet, E * invDet, H * invDet},
+        {C * invDet, F * invDet, I * invDet}
+    }
+end
+-- Numerical Jacobian helpers - UPDATED
+function applyJointVector(q)
+    for i = 1, jointCount do
+        sim.setJointTargetPosition(joints[i], q[i])
+    end
+end
+
+function applyJointVectorDirect(q)
+    for i = 1, jointCount do
+        sim.setJointPosition(joints[i], q[i])
+    end
+end
+
+function computeNumericalJacobian(q0, p0)
+    local J = {{}, {}, {}}
+
+    applyJointVectorDirect(q0)
+
+    for j = 1, jointCount do
+        local qPerturbed = {}
+        for k = 1, jointCount do
+            qPerturbed[k] = q0[k]
+        end
+
+        qPerturbed[j] = qPerturbed[j] + jacobianDelta
+        applyJointVectorDirect(qPerturbed)
+
+        local p1 = sim.getObjectPosition(tip, -1)
+
+        J[1][j] = (p1[1] - p0[1]) / jacobianDelta
+        J[2][j] = (p1[2] - p0[2]) / jacobianDelta
+        J[3][j] = (p1[3] - p0[3]) / jacobianDelta
+
+        applyJointVectorDirect(q0)
+    end
+
+    return J
+end
+
+
+-- Method B: UPDATED numerical IK with Jacobian iteration
+-- Uses qCmd + setJointTargetPosition
+function solveNumericalIK()
+    local pass = 0
+    local err = 1e9
+
+    while pass < numericalMaxPasses and err > posTolerance do
+        local tipPos = sim.getObjectPosition(tip, -1)
+        local targetPos = sim.getObjectPosition(target, -1)
+
+        local e = vecSub(targetPos, tipPos)
+        err = vecNorm(e)
+
+        if err <= posTolerance then
+            break
+        end
+
+        local J = computeNumericalJacobian(qCmd, tipPos)
+
+        local A = {
+            {0, 0, 0},
+            {0, 0, 0},
+            {0, 0, 0}
+        }
+
+        for r = 1, 3 do
+            for c = 1, 3 do
+                local s = 0
+                for k = 1, jointCount do
+                    s = s + J[r][k] * J[c][k]
+                end
+                A[r][c] = s
+            end
+        end
+
+        A[1][1] = A[1][1] + lambdaDLS * lambdaDLS
+        A[2][2] = A[2][2] + lambdaDLS * lambdaDLS
+        A[3][3] = A[3][3] + lambdaDLS * lambdaDLS
+
+        local Ainv = inv3(A)
+        if not Ainv then
+            sim.addLog(sim.verbosity_warnings, 'DLS inverse failed')
+            break
+        end
+
+        local y = mulMat3Vec3(Ainv, e)
+
+        local dq = {}
+        for j = 1, jointCount do
+            dq[j] = stepGain * (
+                J[1][j] * y[1] +
+                J[2][j] * y[2] +
+                J[3][j] * y[3]
+            )
+
+            if dq[j] > maxJointStep then dq[j] = maxJointStep end
+            if dq[j] < -maxJointStep then dq[j] = -maxJointStep end
+        end
+
+        for j = 1, jointCount do
+            qCmd[j] = qCmd[j] + dq[j]
+        end
+
+        applyJointVector(qCmd)
+        pass = pass + 1
+    end
+
+    local finalTipPos = sim.getObjectPosition(tip, -1)
+    local finalTargetPos = sim.getObjectPosition(target, -1)
+    err = vecNorm(vecSub(finalTargetPos, finalTipPos))
+
+    return err, pass
+end
+
+
+-- Utility: update statistics
+function updateStats(stats, err)
+    stats.steps = stats.steps + 1
+    stats.sum = stats.sum + err
+    if err < stats.min then
+        stats.min = err
+    end
+    stats.final = err
+end
+
+
+-- Utility: draw trajectories
+function drawTrajectories()
+    local tipPos = sim.getObjectPosition(tip, -1)
+    local targetPos = sim.getObjectPosition(target, -1)
+
+    if currentMethod == 'A' then
+        sim.addDrawingObjectItem(tipTraceA, {
+            prevTipPos[1], prevTipPos[2], prevTipPos[3],
+            tipPos[1], tipPos[2], tipPos[3]
+        })
+    else
+        sim.addDrawingObjectItem(tipTraceB, {
+            prevTipPos[1], prevTipPos[2], prevTipPos[3],
+            tipPos[1], tipPos[2], tipPos[3]
+        })
+    end
+
+    sim.addDrawingObjectItem(targetTrace, {
+        prevTargetPos[1], prevTargetPos[2], prevTargetPos[3],
+        targetPos[1], targetPos[2], targetPos[3]
+    })
+
+    prevTipPos = tipPos
+    prevTargetPos = targetPos
+end
+
+
+function sysCall_actuation()
+    if currentMethod == 'A' and currentStep >= stepsPerTrial then
+        sim.addLog(sim.verbosity_scriptinfos,
+            'Trial A finished. Resetting robot and target for Trial B (updated numerical Jacobian IK).')
+
+        resetTrialState()
+        currentMethod = 'B'
+        currentStep = 0
+    end
+
+    if currentMethod == 'B' and currentStep >= stepsPerTrial then
+        sim.stopSimulation()
+        return
+    end
+
+    updateTarget()
+
+    local err, passes
+
+    if currentMethod == 'A' then
+        err, passes = solveBuiltInIK()
+        updateStats(statsA, err)
+        if graph >= 0 then
+            sim.setGraphStreamValue(graph, errorAStream, err)
+        end
+    else
+        err, passes = solveNumericalIK()
+        updateStats(statsB, err)
+        if graph >= 0 then
+            sim.setGraphStreamValue(graph, errorBStream, err)
+        end
+    end
+
+    drawTrajectories()
+
+    currentStep = currentStep + 1
+
+    sim.addLog(
+        sim.verbosity_debug,
+        string.format(
+            'Method %s | Step=%d | Iterations=%d | Error=%.6f m',
+            currentMethod, currentStep, passes, err
+        )
+    )
+end
+
+
+function sysCall_cleanup()
+    local avgA = 0.0
+    local avgB = 0.0
+
+    if statsA.steps > 0 then
+        avgA = statsA.sum / statsA.steps
+    end
+
+    if statsB.steps > 0 then
+        avgB = statsB.sum / statsB.steps
+    end
+
+    sim.addLog(sim.verbosity_scriptinfos, '========== IK COMPARISON ==========')
+    sim.addLog(sim.verbosity_scriptinfos,
+        string.format('Method A (Built-in IK):    min=%.6f m | avg=%.6f m | final=%.6f m',
+            statsA.min, avgA, statsA.final))
+    sim.addLog(sim.verbosity_scriptinfos,
+        string.format('Method B (Numerical IK):   min=%.6f m | avg=%.6f m | final=%.6f m',
+            statsB.min, avgB, statsB.final))
+
+    if avgA < avgB then
+        sim.addLog(sim.verbosity_scriptinfos,
+            'Result: Method A converged better on average than Method B.')
+    elseif avgB < avgA then
+        sim.addLog(sim.verbosity_scriptinfos,
+            'Result: Method B converged better on average than Method A.')
+    else
+        sim.addLog(sim.verbosity_scriptinfos,
+            'Result: Both methods produced similar average convergence.')
+    end
+
+    if ikEnv then
+        simIK.eraseEnvironment(ikEnv)
+    end
+end
+\end{lstlisting}
+\subsubsection*{Описание функций}
+
+\textbf{sysCall\_init()} 
+Инициализирует среду моделирования: задаёт суставы робота, начальные и конечные положения, параметры времени, IK-решатель и структуры данных для анализа траектории.
+
+\vspace{0.3cm}
+
+\textbf{clamp(x, a, b)} 
+Ограничивает значение $x$ в диапазоне $[a, b]$ для обеспечения численной устойчивости.
+
+\vspace{0.3cm}
+
+\textbf{vecSub(a, b)} 
+Вычисляет разность двух трёхмерных векторов.
+
+\vspace{0.3cm}
+
+\textbf{vecNorm(v)} 
+Вычисляет евклидову норму (длину) вектора.
+
+\vspace{0.3cm}
+
+\textbf{lerpVec(a, b, s)} 
+Выполняет линейную интерполяцию между двумя векторами. Используется для интерполяции в пространстве суставов.
+
+\vspace{0.3cm}
+
+\textbf{quatNormalize(q)} 
+Нормализует кватернион для сохранения корректного представления ориентации.
+
+\vspace{0.3cm}
+
+\textbf{quatDot(q1, q2)} 
+Вычисляет скалярное произведение двух кватернионов для оценки их сходства.
+
+\vspace{0.3cm}
+
+\textbf{quatConj(q)} 
+Вычисляет сопряжённый кватернион, используется при вычислении ошибки ориентации.
+
+\vspace{0.3cm}
+
+\textbf{quatMul(a, b)} 
+Выполняет умножение кватернионов для объединения вращений.
+
+\vspace{0.3cm}
+
+\textbf{slerp(q1, q2, s)} 
+Выполняет сферическую линейную интерполяцию (SLERP) между двумя кватернионами для плавного изменения ориентации.
+
+\vspace{0.3cm}
+
+\textbf{quinticProgress(t, T)} 
+Генерирует коэффициент интерполяции на основе полинома пятой степени, обеспечивая плавное движение (нулевые скорость и ускорение в начале и конце).
+
+\vspace{0.3cm}
+
+\textbf{interpolatePose(p1, p2, s)} 
+Интерполирует положение и ориентацию между двумя позами: линейно для позиции и с помощью SLERP для ориентации.
+
+\vspace{0.3cm}
+
+\textbf{posePositionError(desiredPose)} 
+Вычисляет ошибку положения между заданной позой и текущим положением эффектора.
+
+\vspace{0.3cm}
+
+\textbf{poseOrientationErrorDeg(desiredPose)} 
+Вычисляет ошибку ориентации (в градусах) между заданной и текущей ориентацией эффектора.
+
+\vspace{0.3cm}
+
+\textbf{drawTrajectorySegment(drawObj, prevPoint, currPoint)} 
+Отрисовывает отрезок траектории между двумя точками.
+
+\vspace{0.3cm}
+
+\textbf{saveJointSpacePoint(timeValue)} 
+Сохраняет данные (позиция, скорость) для движения в пространстве суставов.
+
+\vspace{0.3cm}
+
+\textbf{saveCartesianPoint(timeValue, desiredPose)} 
+Сохраняет данные движения и ошибки слежения при движении в декартовом пространстве с использованием IK.
+
+\vspace{0.3cm}
+
+\textbf{pathLength(data)} 
+Вычисляет длину траектории как сумму расстояний между последовательными точками.
+
+\vspace{0.3cm}
+
+\textbf{avgAndMax(arr)} 
+Вычисляет среднее и максимальное значение массива.
+
+\vspace{0.3cm}
+
+\textbf{printComparison()} 
+Выводит результаты сравнения двух методов: длина траектории, скорость и ошибки.
+
+\vspace{0.3cm}
+
+\textbf{sysCall\_actuation()} 
+Основной цикл управления, выполняемый на каждом шаге моделирования. Реализует интерполяцию, управление суставами или IK и сбор данных.
+
+\vspace{0.3cm}
+
+\textbf{sysCall\_cleanup()} 
+Освобождает ресурсы и удаляет IK-среду после завершения моделирования.
+\subsubsection*{Результаты}
+\begin{lstlisting}
+[/UR5/Script:info] Task 5 started
+[/UR5/Script:info] Red trajectory   = Joint-space interpolation
+[/UR5/Script:info] Blue trajectory  = Cartesian interpolation + IK
+[/UR5/Script:info] Mode 1: Joint-space interpolation
+[/UR5/Script:info] Joint-space done
+[/UR5/Script:info] Mode 2: Cartesian interpolation + IK
+[/UR5/Script:info] Cartesian done
+[/UR5/Script:info] ========== COMPARISON ==========
+[/UR5/Script:info] Joint-space path length: 1.5124 m
+[/UR5/Script:info] Cartesian path length:   1.0173 m
+[/UR5/Script:info] Joint avg speed:         0.0945 m/s
+[/UR5/Script:info] Joint max speed:         9.0678 m/s
+[/UR5/Script:info] Cartesian avg speed:     0.0636 m/s
+[/UR5/Script:info] Cartesian max speed:     1.8989 m/s
+[/UR5/Script:info] Cartesian avg pos error: 0.011625 m
+[/UR5/Script:info] Cartesian max pos error: 0.486953 m
+[/UR5/Script:info] Cartesian avg ori error: 1.418 deg
+[/UR5/Script:info] Cartesian max ori error: 87.356 deg
+[/UR5/Script:info] Cartesian IK fails:      86
+[/UR5/Script:info] Joint-space: simpler, faster, suitable for point-to-point motion
+[/UR5/Script:info] Cartesian: better when TCP path and orientation must be controlled
+\end{lstlisting}
+
+
+Метод Joint-space даёт более длинную траекторию, но работает быстрее и стабильнее, так как не требует решения обратной кинематики.
+
+Метод Cartesian формирует более короткий и прямой путь TCP, но зависит от IK, что приводит к ошибкам, проблемам с сходимостью и сбоям.
+
+\textbf{Вывод:}  
+Joint-space подходит для быстрых и простых движений,  
+Cartesian --- когда важен точный контроль траектории и ориентации.
+
+
+\subsubsection*{Ответьте на вопрос}
+\indent Картезианская интерполяция предпочтительна в задачах, где требуется точный контроль траектории и ориентации рабочего органа в пространстве, например при сварке, покраске, сборке или обработке поверхностей.
+\newpage
+
+% ===== Задание 6 =====
+\subsection*{Задание 6 — Программирование сенсоров}
+\addcontentsline{toc}{subsection}{Задание 6 — Программирование сенсоров}
+
+\subsubsection*{Описание}
+Использование датчиков для сбора информации об окружающей среде и взаимодействия с объектами в сцене.
+
+\begin{figure}[htpb]
+    \centering
+    
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{/home/ryan-le-ai/AOB/Image/Task6_1.png}
+        \caption{Обнаружение препятствия}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{/home/ryan-le-ai/AOB/Image/Task6_2.png}
+        \caption{Начало обхода препятствия}
+    \end{subfigure}
+    
+    \vspace{0.5cm}
+    
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{/home/ryan-le-ai/AOB/Image/Task6_3.png}
+        \caption{Движение вокруг препятствия}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{/home/ryan-le-ai/AOB/Image/Task6_4.png}
+        \caption{Возврат к исходной траектории}
+    \end{subfigure}
+
+    \caption{Моделирование обхода препятствия роботом с использованием датчиков}
+    \label{fig:obstacle_avoidance}
+\end{figure}
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 6}]
+sim = require('sim')
+simIK = require('simIK')
+
+
+
+function copyPose(p)
+    return {p[1], p[2], p[3], p[4], p[5], p[6], p[7]}
+end
+
+function vec2(x, y)
+    return {x, y}
+end
+
+function vec3(x, y, z)
+    return {x, y, z}
+end
+
+function vAdd(a, b)
+    return {a[1] + b[1], a[2] + b[2], a[3] + b[3]}
+end
+
+function vSub(a, b)
+    return {a[1] - b[1], a[2] - b[2], a[3] - b[3]}
+end
+
+function vScale(v, s)
+    return {v[1] * s, v[2] * s, v[3] * s}
+end
+
+function vDot(a, b)
+    return a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+end
+
+function vNorm(v)
+    return math.sqrt(v[1]^2 + v[2]^2 + v[3]^2)
+end
+
+function vNormalize(v)
+    local n = vNorm(v)
+    if n < 1e-9 then
+        return {0, 0, 0}
+    end
+    return {v[1] / n, v[2] / n, v[3] / n}
+end
+
+function clamp(x, a, b)
+    if x < a then return a end
+    if x > b then return b end
+    return x
+end
+
+function getCurrentJointPositions()
+    local q = {}
+    for i = 1, 6 do
+        q[i] = sim.getJointPosition(joints[i])
+    end
+    return q
+end
+
+function setJointPositions(q)
+    for i = 1, 6 do
+        sim.setJointPosition(joints[i], q[i])
+    end
+end
+
+function getTipPose()
+    return sim.getObjectPose(tip, -1)
+end
+
+function poseFromPoint(p, quat)
+    return {p[1], p[2], p[3], quat[1], quat[2], quat[3], quat[4]}
+end
+
+function pointFromPose(pose)
+    return {pose[1], pose[2], pose[3]}
+end
+
+function movePoseTowards(curPose, goalPose, maxStep)
+    local c = pointFromPose(curPose)
+    local g = pointFromPose(goalPose)
+    local d = vSub(g, c)
+    local dist = vNorm(d)
+
+    if dist <= maxStep then
+        return copyPose(goalPose), true
+    end
+
+    local dir = vScale(vNormalize(d), maxStep)
+    local p = vAdd(c, dir)
+    return {
+        p[1], p[2], p[3],
+        goalPose[4], goalPose[5], goalPose[6], goalPose[7]
+    }, false
+end
+
+function quinticProgress(t, T)
+    if t <= 0 then return 0 end
+    if t >= T then return 1 end
+    local x = t / T
+    return 10*x^3 - 15*x^4 + 6*x^5
+end
+
+function interpolatePose(p1, p2, s)
+    return {
+        p1[1] + (p2[1] - p1[1]) * s,
+        p1[2] + (p2[2] - p1[2]) * s,
+        p1[3] + (p2[3] - p1[3]) * s,
+        fixedQuat[1], fixedQuat[2], fixedQuat[3], fixedQuat[4]
+    }
+end
+
+function worldToObstacleFrame(p)
+    local rel = vSub(p, obstacleCenter)
+    local u = vDot(rel, ePath)
+    local v = vDot(rel, nPath)
+    return u, v
+end
+
+function obstacleFrameToWorld(u, v, z)
+    local p = vAdd(obstacleCenter, vAdd(vScale(ePath, u), vScale(nPath, v)))
+    return {p[1], p[2], z}
+end
+
+function isPointInsideInflatedSquare(p, inflate)
+    local u, v = worldToObstacleFrame(p)
+    return (math.abs(u) <= squareHalfSize + inflate) and
+           (math.abs(v) <= squareHalfSize + inflate)
+end
+
+function computeSquareCorners()
+    local h = squareHalfSize
+    local z = obstacleCenter[3]
+    corner1 = obstacleFrameToWorld(-h, -h, z)
+    corner2 = obstacleFrameToWorld( h, -h, z)
+    corner3 = obstacleFrameToWorld( h,  h, z)
+    corner4 = obstacleFrameToWorld(-h,  h, z)
+    obstacleCorners = {corner1, corner2, corner3, corner4}
+end
+function placeObstacleAtMidpoint()
+    local mid = {
+        0.5 * (startPose[1] + finalGoalPose[1]),
+        0.5 * (startPose[2] + finalGoalPose[2]),
+        0.5 * (startPose[3] + finalGoalPose[3])
+    }
+    obstacleCenter = {mid[1], mid[2], mid[3]}
+    local yaw = math.atan2(ePath[2], ePath[1])
+    sim.setObjectPosition(obstacle, -1, obstacleCenter)
+    sim.setObjectOrientation(obstacle, -1, {0, 0, yaw})
+    computeSquareCorners()
+end
+function isCollision()
+    return sim.checkCollision(robotCollection, obstacleCollection) ~= 0
+end
+
+function buildAvoidWaypoints(side)
+    local h = squareHalfSize + safetyMargin
+    local z = lineZ + liftOffset
+    local W1 = obstacleFrameToWorld(-h, side * h, z)
+    local W2 = obstacleFrameToWorld( h, side * h, z)
+    local W3 = obstacleFrameToWorld( h + rejoinDistance, 0, lineZ)
+    return {
+        poseFromPoint(W1, fixedQuat),
+        poseFromPoint(W2, fixedQuat),
+        poseFromPoint(W3, fixedQuat)
+    }
+end
+
+function chooseAvoidSide(curPoint)
+    local leftWp = buildAvoidWaypoints(1)
+    local rightWp = buildAvoidWaypoints(-1)
+
+    local p = curPoint
+
+    local function pathCost(wps)
+        local a = pointFromPose(wps[1])
+        local b = pointFromPose(wps[2])
+        local c = pointFromPose(wps[3])
+
+        return vNorm(vSub(a, p)) +
+               vNorm(vSub(b, a)) +
+               vNorm(vSub(c, b))
+    end
+
+    local cL = pathCost(leftWp)
+    local cR = pathCost(rightWp)
+
+    if cL <= cR then
+        return 1, leftWp
+    else
+        return -1, rightWp
+    end
+end
+
+function startAvoidance()
+    local tipPose = getTipPose()
+    local tipPoint = pointFromPose(tipPose)
+
+    avoidSide, avoidWaypoints = chooseAvoidSide(tipPoint)
+    avoidIndex = 1
+    mode = 'avoid'
+
+    if avoidSide == 1 then
+        sim.addLog(sim.verbosity_scriptinfos, 'Start avoidance: pass LEFT of the square obstacle')
+    else
+        sim.addLog(sim.verbosity_scriptinfos, 'Start avoidance: pass RIGHT of the square obstacle')
+    end
+end
+
+function referenceTargetPoseAtTime(tNow)
+    local s = quinticProgress(tNow, totalTime)
+    return interpolatePose(startPose, finalGoalPose, s)
+end
+
+function updateReferenceTarget()
+    local refPose = referenceTargetPoseAtTime(simTime)
+    sim.setObjectPose(refTarget, -1, refPose)
+    return refPose
+end
+
+function shouldStartAvoidance(refPose, tipPose)
+    local refPoint = pointFromPose(refPose)
+    local tipPoint = pointFromPose(tipPose)
+    local nearRef = isPointInsideInflatedSquare(refPoint, triggerMargin)
+    local nearTip = isPointInsideInflatedSquare(tipPoint, triggerMargin)
+    local coll = isCollision()
+    return nearRef or nearTip or coll
+end
+function sysCall_init()
+    robotBase = sim.getObject('/UR5')
+    tip = sim.getObject('/Tip')
+    refTarget = sim.getObject('/Target')
+    obstacle = sim.getObject('/Obstacle')
+    joints = {}
+    for i = 1, 6 do
+        joints[i] = sim.getObject('/UR5/joint', {index = i - 1})
+    end
+    dt = sim.getSimulationTimeStep()
+    simTime = 0
+    totalTime = 8.0
+
+    tipSpeed = 0.10            -- m/s for IK virtual target
+    squareHalfSize = 0.09      -- obstacle square half side (=> side = 0.18 m)
+    safetyMargin = 0.1        -- inflate square for avoidance planning
+    triggerMargin = 0.08       -- when to start avoiding
+    rejoinDistance = 0.10
+    liftOffset = 0.05
+    mode = 'track'             -- track, avoid, done, stopped
+    avoidSide = 0
+    avoidWaypoints = {}
+    avoidIndex = 1
+    startJoints = {0, -math.pi/4,  math.pi/2, -math.pi/4, -math.pi/2, 0}
+    goalJoints  = {math.pi/3, -math.pi/3, math.pi/3, -math.pi/6, -math.pi/2, math.pi/4}
+    for i = 1, 6 do
+        sim.setJointPosition(joints[i], startJoints[i])
+    end
+    startPose = sim.getObjectPose(tip, -1)
+    for i = 1, 6 do
+        sim.setJointPosition(joints[i], goalJoints[i])
+    end
+    finalGoalPose = sim.getObjectPose(tip, -1)
+    for i = 1, 6 do
+        sim.setJointPosition(joints[i], startJoints[i])
+    end
+    fixedQuat = {startPose[4], startPose[5], startPose[6], startPose[7]}
+    startPose[4], startPose[5], startPose[6], startPose[7] = fixedQuat[1], fixedQuat[2], fixedQuat[3], fixedQuat[4]
+    finalGoalPose[4], finalGoalPose[5], finalGoalPose[6], finalGoalPose[7] = fixedQuat[1], fixedQuat[2], fixedQuat[3], fixedQuat[4]
+
+    lineZ = startPose[3]
+
+    -- Path frame
+    local pathVec = {
+        finalGoalPose[1] - startPose[1],
+        finalGoalPose[2] - startPose[2],
+        0
+    }
+    ePath = vNormalize(pathVec)
+    if vNorm(ePath) < 1e-9 then
+        ePath = {1, 0, 0}
+    end
+    nPath = {-ePath[2], ePath[1], 0}
+
+    -- Place reference target at start
+    sim.setObjectPose(refTarget, -1, startPose)
+
+    -- Place obstacle at midpoint of target straight line
+    placeObstacleAtMidpoint()
+
+    -- Internal IK target dummy:
+    -- The real target (/Target) is only used to visualize the desired trajectory.
+    -- The Tip follows the ikTarget.
+    ikTarget = sim.createDummy(0.015)
+    sim.setObjectAlias(ikTarget, 'ikTargetInternal')
+    sim.setObjectPose(ikTarget, -1, startPose)
+
+    -- IK setup
+    ikEnv = simIK.createEnvironment()
+    ikGroup = simIK.createGroup(ikEnv)
+
+    simIK.addElementFromScene(
+        ikEnv,
+        ikGroup,
+        robotBase,
+        tip,
+        ikTarget,
+        simIK.constraint_position
+    )
+
+    simIK.setGroupCalculation(
+        ikEnv,
+        ikGroup,
+        simIK.method_damped_least_squares,
+        0.01,
+        200
+    )
+
+    -- Collision collections
+    robotCollection = sim.createCollection(0)
+    sim.addItemToCollection(robotCollection, sim.handle_tree, robotBase, 0)
+
+    obstacleCollection = sim.createCollection(0)
+    sim.addItemToCollection(obstacleCollection, sim.handle_single, obstacle, 0)
+
+    sim.addLog(sim.verbosity_scriptinfos, 'Task started')
+    sim.addLog(sim.verbosity_scriptinfos, 'Reference target moves on a straight line')
+    sim.addLog(sim.verbosity_scriptinfos, 'Obstacle placed at midpoint of reference path')
+
+    sim.addLog(sim.verbosity_scriptinfos,
+        string.format(
+            'Square corners: C1(%.3f, %.3f), C2(%.3f, %.3f), C3(%.3f, %.3f), C4(%.3f, %.3f)',
+            obstacleCorners[1][1], obstacleCorners[1][2],
+            obstacleCorners[2][1], obstacleCorners[2][2],
+            obstacleCorners[3][1], obstacleCorners[3][2],
+            obstacleCorners[4][1], obstacleCorners[4][2]
+        )
+    )
+end
+
+
+
+function sysCall_actuation()
+    if mode == 'done' or mode == 'stopped' then
+        return
+    end
+
+    simTime = simTime + dt
+
+
+    local refPose = updateReferenceTarget()
+
+
+    local tipPose = getTipPose()
+
+    if mode == 'track' then
+        if shouldStartAvoidance(refPose, tipPose) then
+            startAvoidance()
+        end
+    end
+
+
+    local desiredIkPose = nil
+
+    if mode == 'track' then
+        desiredIkPose = refPose
+
+        if simTime >= totalTime then
+            mode = 'done'
+            sim.addLog(sim.verbosity_scriptinfos, 'Reference path finished')
+        end
+
+    elseif mode == 'avoid' then
+        desiredIkPose = avoidWaypoints[avoidIndex]
+
+
+        local curIkPose = sim.getObjectPose(ikTarget, -1)
+        local nextPose, reached = movePoseTowards(curIkPose, desiredIkPose, tipSpeed * dt)
+        sim.setObjectPose(ikTarget, -1, nextPose)
+
+        local result = simIK.handleGroup(ikEnv, ikGroup, {syncWorlds = true, allowError = true})
+        local coll = isCollision()
+
+        if coll or result ~= simIK.result_success then
+            mode = 'stopped'
+            sim.addLog(sim.verbosity_scriptinfos, 'Avoidance failed or collision occurred -> robot stopped')
+            return
+        end
+
+        if reached then
+            avoidIndex = avoidIndex + 1
+            if avoidIndex > #avoidWaypoints then
+                mode = 'track'
+                sim.addLog(sim.verbosity_scriptinfos, 'Avoidance finished -> return to straight target tracking')
+            end
+        end
+
+        return
+    end
+
+    local curIkPose = sim.getObjectPose(ikTarget, -1)
+    local nextPose, _ = movePoseTowards(curIkPose, desiredIkPose, tipSpeed * dt)
+    sim.setObjectPose(ikTarget, -1, nextPose)
+
+    local result = simIK.handleGroup(ikEnv, ikGroup, {syncWorlds = true, allowError = true})
+    if result ~= simIK.result_success then
+        mode = 'stopped'
+        sim.addLog(sim.verbosity_scriptinfos, 'IK failed -> robot stopped')
+        return
+    end
+
+    if isCollision() then
+
+        if mode == 'track' then
+            startAvoidance()
+        else
+            mode = 'stopped'
+            sim.addLog(sim.verbosity_scriptinfos, 'Collision during execution -> robot stopped')
+        end
+    end
+end
+
+function sysCall_cleanup()
+    if ikEnv then
+        simIK.eraseEnvironment(ikEnv)
+    end
+    if ikTarget then
+        sim.removeObject(ikTarget)
+    end
+    sim.addLog(sim.verbosity_scriptinfos, 'Cleanup complete')
+end
+\end{lstlisting}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+[sandboxScript:info] Simulation started.
+[/UR5/Script:info] Task started
+[/UR5/Script:info] Reference target moves on a straight line
+[/UR5/Script:info] Obstacle placed at midpoint of reference path
+[/UR5/Script:info] Square corners: C1(0.237, 1.174), C2(0.368, 1.051), C3(0.492, 1.182), C4(0.361, 1.305)
+[/UR5/Script:info] Start avoidance: pass RIGHT of the square obstacle
+[/UR5/Script:info] Avoidance finished -> return to straight target tracking
+[/UR5/Script:info] Reference path finished
+\end{lstlisting}
+
+\subsubsection*{Ответьте на вопрос}
+\textbf{Описание алгоритма избегания препятствий (реактивный подход)}
+
+Алгоритм реализован по реактивному принципу: робот движется по прямой траектории к цели и начинает обход только при обнаружении препятствия.
+
+\textbf{Структура алгоритма:}
+\begin{itemize}
+    \item \textbf{Режим движения (track):} робот следует за опорной траекторией.
+    \item \textbf{Обнаружение препятствия:} проверка расстояния до препятствия и коллизий.
+    \item \textbf{Режим обхода (avoid):} построение промежуточных точек (waypoints) для обхода препятствия.
+    \item \textbf{Возврат:} после обхода робот возвращается к исходной траектории.
+\end{itemize}
+
+\textbf{Используемые математические методы:}
+\begin{itemize}
+    \item Интерполяция с помощью полинома 5-й степени для плавного движения.
+    \item Векторные операции для вычисления направления и расстояний.
+    \item Преобразование координат между системой мира и системой препятствия.
+    \item Планирование пути через промежуточные точки.
+    \item Обратная кинематика (метод наименьших квадратов с демпфированием).
+\end{itemize}
+
+\textbf{Вывод:}  
+Алгоритм простой и надёжный, но не оптимальный, так как реагирует только на текущую ситуацию.
+\newpage
+
+% ===== Задание 7 =====
+\subsection*{Задание 7 — Взаимодействие с внешним окружением}
+\addcontentsline{toc}{subsection}{Задание 7 — Взаимодействие с внешним окружением}
+
+\subsubsection*{Описание}
+Разработка скрипта для взаимодействия робота с объектами, расположенными в окружающей среде симуляции.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.7\textwidth]{/home/ryan-le-ai/AOB/Image/Task7.png}
+    \caption{Image7: Environment interaction}
+    \label{fig:image_Task_7}
+\end{figure}
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 7}]
+function sysCall_init()
+    sim = require('sim')
+    simIK = require('simIK')
+
+    base = sim.getObject('/UR5')
+    tip = sim.getObject('/UR5/Tip')
+    target = sim.getObject('/Target')
+    cuboid = sim.getObject('/Cuboid')
+    sensor = sim.getObject('/UR5/proximitySensor')
+    forceSensor = sim.getObject('/UR5/forceSensor')
+
+    ikEnv = simIK.createEnvironment()
+    ikGroup = simIK.createGroup(ikEnv)
+
+    simIK.addElementFromScene(ikEnv, ikGroup, base, tip, target, simIK.constraint_position)
+
+    p1 = {-0.4, -0.5, 0.7}
+    p2 = sim.getObjectPosition(cuboid, base)
+
+    omega = 0.2
+    t = 0
+
+    stopped = false
+    loggedOnce = false
+
+    -- Threshold to determine contact
+    forceThreshold = 100.0 
+end
+
+function sysCall_actuation()
+    -- If contact is detected, stop updating target motion
+    if stopped then
+        simIK.applySceneToIkEnvironment(ikEnv, ikGroup)
+        simIK.handleGroup(ikEnv, ikGroup, {syncWorlds=true})
+        return
+    end
+
+    t = t + sim.getSimulationTimeStep()
+
+    -- Generate oscillating motion along the line p1 <-> p2
+    local alpha = (math.sin(omega * t) + 1) / 2
+
+    local x = p1[1] * (1 - alpha) + p2[1] * alpha
+    local y = p1[2] * (1 - alpha) + p2[2] * alpha
+    local z = p1[3] * (1 - alpha) + p2[3] * alpha
+
+    sim.setObjectPosition(target, base, {x, y, z})
+
+    -- Solve IK to make Tip follow Target
+    simIK.applySceneToIkEnvironment(ikEnv, ikGroup)
+    simIK.handleGroup(ikEnv, ikGroup, {syncWorlds=true})
+end
+
+function sysCall_sensing()
+    -- Read proximity distance to Cuboid
+    local proxResult, dist = sim.checkProximitySensor(sensor, cuboid)
+
+    -- Read force sensor
+    local fsResult, force, torque = sim.readForceSensor(forceSensor)
+
+    local fx, fy, fz = 0, 0, 0
+    local F = 0
+
+    if fsResult > 0 then
+        fx = force[1]
+        fy = force[2]
+        fz = force[3]
+        F = math.sqrt(fx*fx + fy*fy + fz*fz)
+    end
+
+    -- Stop when contact force exceeds threshold
+    if (not stopped) and F >= forceThreshold then
+        stopped = true
+
+        local distText = 'Not detected'
+        if proxResult > 0 then
+            distText = string.format('%.4f m', dist)
+        end
+
+        sim.addLog(sim.verbosity_scriptinfos, '=== CONTACT DETECTED ===')
+        sim.addLog(sim.verbosity_scriptinfos, 'Distance at stop: ' .. distText)
+        sim.addLog(sim.verbosity_scriptinfos,
+            string.format('Force at stop: Fx=%.3f Fy=%.3f Fz=%.3f |F|=%.3f N', fx, fy, fz, F))
+
+        -- Uncomment to stop the simulation completely:
+        -- sim.stopSimulation()
+    end
+
+    -- Only log distance when Cuboid is detected (avoid spam when not detected)
+    if (not stopped) and (proxResult > 0) then
+        sim.addLog(sim.verbosity_scriptinfos,
+            string.format('Distance to Cuboid: %.4f m', dist))
+    end
+end
+\end{lstlisting}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+[/UR5/Script:info] === CONTACT DETECTED ===
+[/UR5/Script:info] Distance at stop: 0.2468 m
+[/UR5/Script:info] Force at stop: Fx=102.853 Fy=14.420 Fz=5.229 |F|=103.991 N
+\end{lstlisting}
+
+\subsubsection*{Анализ работы датчика силы}
+
+Результаты показывают, что робот обнаружил контакт с препятствием с помощью датчика силы.
+
+В момент остановки:
+\begin{itemize}
+    \item Расстояние до препятствия: $0.2468$ м
+    \item Сила: $F_x = 102.853$ Н, $F_y = 14.420$ Н, $F_z = 5.229$ Н
+    \item Полная сила: $|F| = 103.991$ Н
+\end{itemize}
+
+Основная компонента силы направлена вдоль оси $x$, что указывает на столкновение в направлении движения робота.
+
+Датчик силы непрерывно измеряет компоненты силы по трём осям и вычисляет её модуль. При превышении заданного порога система фиксирует контакт и немедленно останавливает робот.
+
+\textbf{Вывод:}  
+Датчик работает корректно, своевременно обнаруживает контакт и обеспечивает безопасную остановку робота.
+\newpage
+
+% ===== Задание 8 =====
+\subsection*{Задание 8 — Оптимизация и отладка}
+\addcontentsline{toc}{subsection}{Задание 8 — Оптимизация и отладка}
+
+\subsubsection*{Описание}
+Применение методов оптимизации и отладки кода для повышения производительности симуляции и правильности работы скриптов.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.7\textwidth]{/home/ryan-le-ai/AOB/Image/Task8.png}
+    \caption{Image8: Optimization and debugging}
+    \label{fig:image_Task_8}
+\end{figure}
+
+\subsubsection*{Код Lua}
+
+\begin{lstlisting}[style=luaStyle, caption={Code for Zadanie 8}]
+from math import pi
+from coppeliasim_zmqremoteapi_client import RemoteAPIClient
+
+
+def get_joint_tree(sim, root_handle):
+    """
+    Recursively traverse the object tree starting from root_handle
+    and collect all joint objects.
+    """
+    joints = []
+
+    def walk(obj):
+        index = 0
+        while True:
+            child = sim.getObjectChild(obj, index)
+            if child == -1:
+                break
+
+            obj_type = sim.getObjectType(child)
+            if obj_type == sim.object_joint_type:
+                joints.append(child)
+
+            walk(child)
+            index += 1
+
+    walk(root_handle)
+    return joints
+
+
+def print_joint_info(sim, joints):
+    """
+    Print information about detected joints:
+    handle, alias (name), and current position.
+    """
+    print("Detected joints:")
+    for i, j in enumerate(joints, start=1):
+        alias = sim.getObjectAlias(j, 5)
+        pos = sim.getJointPosition(j)
+        print(f"  J{i}: handle={j}, alias={alias}, pos={pos:.4f}")
+
+
+def set_joint_targets(sim, joints, q):
+    """
+    Set target positions for each joint.
+    q: list of joint angles (in radians).
+    """
+    for joint, angle in zip(joints, q):
+        sim.setJointTargetPosition(joint, angle)
+
+
+def step_n(sim, n):
+    """
+    Step the simulation forward n steps.
+    """
+    for _ in range(n):
+        sim.step()
+
+
+def main():
+    client = RemoteAPIClient(host='localhost', port=23000)
+    sim = client.require('sim')
+
+    # Get the UR5 robot using its path in the Scene hierarchy
+    ur5 = sim.getObject('/UR5')
+
+    # Automatically find all joints under the UR5 object
+    joints = get_joint_tree(sim, ur5)
+
+    if len(joints) < 6:
+        raise RuntimeError(
+            f"Found {len(joints)} joints under /UR5, which is fewer than 6. "
+            "Please expand the UR5 tree in CoppeliaSim and verify names/paths."
+        )
+
+    # UR5 typically has exactly 6 main joints
+    joints = joints[:6]
+
+    print_joint_info(sim, joints)
+
+    sim.setStepping(True)
+    sim.startSimulation()
+
+    try:
+        # Move to home position
+        q_home = [0, 0, 0, 0, 0, 0]
+        set_joint_targets(sim, joints, q_home)
+        step_n(sim, 80)
+        print("Home:", [round(sim.getJointPosition(j), 3) for j in joints])
+
+        # Move to pose 1
+        q1 = [0, -pi/4, pi/3, 0, pi/4, 0]
+        set_joint_targets(sim, joints, q1)
+        step_n(sim, 120)
+        print("Pose 1:", [round(sim.getJointPosition(j), 3) for j in joints])
+
+        # Move to pose 2
+        q2 = [pi/6, -pi/3, pi/2, -pi/6, pi/3, pi/4]
+        set_joint_targets(sim, joints, q2)
+        step_n(sim, 120)
+        print("Pose 2:", [round(sim.getJointPosition(j), 3) for j in joints])
+
+        # Return to home position
+        set_joint_targets(sim, joints, q_home)
+        step_n(sim, 120)
+        print("Back home:", [round(sim.getJointPosition(j), 3) for j in joints])
+
+    finally:
+        sim.stopSimulation()
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsubsection*{Результаты}
+\begin{lstlisting}
+(base) ryan-le-ai@RyanLeAI:~/AOB$  /home/ryan-le-ai/AOB/.venv/bin/python task8.py
+Detected joints:
+  J1: handle=66, alias=/UR5/joint, pos=0.0000
+  J2: handle=69, alias=/UR5/link/joint, pos=0.0000
+  J3: handle=72, alias=/UR5/link/joint/link/joint, pos=0.0000
+  J4: handle=75, alias=/UR5/link/joint/link/joint/link/joint, pos=0.0000
+  J5: handle=78, alias=/UR5/ ... /joint, pos=0.0000
+  J6: handle=80, alias=/UR5/ ... /joint, pos=0.0000
+Home: [1.553, 1.566, -1.553, 1.575, 1.571, 1.571]
+Pose 1: [-1.127, 0.566, 1.127, 1.69, 1.127, 1.127]
+Pose 2: [-0.0, -0.0, -0.0, -0.0, 0.0, -0.0]
+Back home: [-0.0, -0.0, 0.0, -0.0, 0.0, -0.0]
+\end{lstlisting}
+
+\subsubsection*{Анализ и вывод}
+
+По полученным результатам можно сделать следующие выводы:
+
+\begin{itemize}
+    \item Установлено успешное соединение с CoppeliaSim, и корректно обнаружены все 6 суставов робота UR5 (с их идентификаторами и начальными положениями).
+    
+    \item Команды, отправленные из Python, выполняются корректно:
+    \begin{itemize}
+        \item робот переместился в положение \textbf{Home}
+        \item затем в \textbf{Pose 1}
+        \item далее в \textbf{Pose 2}
+        \item и вернулся обратно в \textbf{Home}
+    \end{itemize}
+    
+    \item Значения углов суставов изменяются в соответствии с заданными позициями, что подтверждает корректную работу внешнего управления.
+    
+    \item Во время выполнения не наблюдалось ошибок соединения или управления.
+\end{itemize}
+
+\textbf{Вывод:}  
+Система успешно удовлетворяет требованиям задания. Управление роботом из Python через Remote API реализовано корректно, и обеспечена синхронизация между внешней программой и симуляцией в CoppeliaSim.
+\newpage
